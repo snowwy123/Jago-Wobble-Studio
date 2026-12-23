@@ -43,6 +43,7 @@
     const panel = e.closest('[data-panel]').dataset.panel;
     if (panel === 'draw' && e.closest('#stampBrushPanel') && tool !== 'stamp') setTool('stamp');
     if (panel === 'draw' && e.closest('#sprayControls') && tool !== 'spray') setTool('spray');
+    if (panel === 'draw' && e.closest('#fillControls') && tool !== 'fill') setTool('fill');
     showPanel(panel);
     if (e.closest('.hidden')) return toast('This setting belongs to another movement, brush or guide. Choose that first.');
     flash(e);

@@ -462,7 +462,9 @@ function drawWithExtras(c, op, tick, cell = 1) {
       ? 'destination-out'
       : op.alphaLock
         ? 'source-atop'
-        : 'source-over';
+        : op.behind
+          ? 'destination-over'
+          : 'source-over';
   c.drawImage(tmp, 0, 0);
   c.restore();
 }
@@ -498,7 +500,8 @@ drawOp = function (c, op, tick) {
     op.symmetry ||
     op.alphaLock ||
     op.selection ||
-    op.composite
+    op.composite ||
+    op.behind
   )
     return drawWithExtras(c, op, tick);
   return legacyDrawOp(c, op, tick);
@@ -511,7 +514,8 @@ drawPixelOp = function (c, op, tick, cell) {
     op.symmetry ||
     op.alphaLock ||
     op.selection ||
-    op.composite
+    op.composite ||
+    op.behind
   )
     return drawWithExtras(c, op, tick, cell);
   return legacyDrawPixelOp(c, op, tick, cell);

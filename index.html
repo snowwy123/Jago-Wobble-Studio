@@ -460,6 +460,8 @@ dialog .acts{gap:8px}
  #rail{grid-row:3/5}#timeline{grid-row:4;grid-column:2}#panel{grid-row:3/5;grid-column:3;border:0;border-left:1px solid var(--j-rule)}
 }
 
+.between-preview{display:grid;place-items:center;min-height:160px;background:#e9e4da;border-radius:10px;overflow:hidden}.between-preview canvas{display:block;max-width:100%;max-height:280px}
+
     </style>
   </head>
   <body>
@@ -558,6 +560,7 @@ dialog .acts{gap:8px}
         <select id="animationClip" aria-label="Animation section"></select>
         <span id="animationRangeSummary" class="quiet"></span>
         <span class="gap"></span>
+        <button id="betweenBtn" class="btn" title="Draw the frames between this drawing and the next one"><i data-icon="between"></i><span class="word">In-betweens…</span></button>
         <button id="onionBtn" class="btn" aria-pressed="false" title="Onion skin (O)"><i data-icon="onion"></i><span class="word">Onion</span></button>
         <button id="onionSettingsBtn" class="sq" title="Onion skin settings" aria-label="Onion skin settings"><i data-icon="sliders"></i></button>
         <button id="duplicateFrame" class="btn" title="Duplicate this frame (D)"><i data-icon="copy"></i><span class="word">Duplicate</span></button>
@@ -593,6 +596,21 @@ dialog .acts{gap:8px}
             <label class="check"><input id="pressure" type="checkbox" checked="">Pen pressure</label>
           </div></div>
           <div id="regularSmoothingSlot"><div id="sharedSmoothing"><label class="slide">Smoothing<input id="smoothing" type="range" min="0" max="90" value="45"><output id="smoothingValue" data-own="">45%</output></label></div></div>
+          <div id="fillControls" class="hidden">
+            <h3>Fill</h3>
+            <label class="slide">Close gaps<input id="fillGap" type="range" min="0" max="60" value="12"><output id="fillGapValue" data-own="" data-after=" px"></output></label>
+            <label class="slide">Run under the line<input id="fillUnder" type="range" min="0" max="12" value="2"><output id="fillUnderValue" data-own="" data-after=" px"></output></label>
+            <label class="slide">Similar colours<input id="fillSimilar" type="range" min="0" max="60" value="13"><output id="fillSimilarValue" data-own="" data-after="%"></output></label>
+            <label>Stops at<select id="fillReference">
+                <option value="layer">Lines on this layer</option>
+                <option value="visible">All visible artwork</option>
+              </select></label>
+            <label>Fill<select id="fillFrames">
+                <option value="one">This frame</option>
+                <option value="selected">Selected frames</option>
+                <option value="all">Every frame</option>
+              </select></label>
+          </div>
           <label id="shapeFillRow" class="check hidden"><input id="shapeFill" type="checkbox">Filled shape</label>
           <div id="sprayControls" class="hidden">
             <h3>Spray</h3>
@@ -801,10 +819,6 @@ dialog .acts{gap:8px}
               <option value="">No clipping</option>
             </select></label>
           <label class="check"><input id="followMotion" type="checkbox" checked="">Move with that layer</label>
-          <label>Fill stops at<select id="fillReference">
-              <option value="layer">Active layer</option>
-              <option value="visible">All visible artwork</option>
-            </select></label>
         </details>
       </section>
 
@@ -951,6 +965,25 @@ dialog .acts{gap:8px}
     <div id="toast" class="toast" role="status"></div>
     <input id="fileInput" type="file" accept=".jago,.json" hidden="">
     <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden="">
+    <dialog id="betweenDialog" class="fields">
+      <h2>In-betweens</h2>
+      <p>Draws the frames between this drawing and the next. Best when both have the same marks, drawn in the same order: duplicate a frame, then move or redraw parts of it. Colour them afterwards with Fill set to Every frame.</p>
+      <div id="betweenPreview" class="between-preview"></div>
+      <p id="betweenStatus" class="help" role="status"></p>
+      <label class="slide">New frames<input id="betweenCount" type="range" min="1" max="12" value="3"><output id="betweenCountValue" data-own="">3</output></label>
+      <label>Movement<select id="betweenEase">
+          <option value="both">Eases in and out</option>
+          <option value="even">Even</option>
+          <option value="in">Starts slowly</option>
+          <option value="out">Ends slowly</option>
+          <option value="snap">Quick through the middle</option>
+        </select></label>
+      <label>Layers<select id="betweenLayers">
+          <option value="all">Every unlocked layer</option>
+          <option value="active">This layer only</option>
+        </select></label>
+      <div class="acts"><button id="betweenMake" class="primary">Make 3 frames</button><button data-close="">Cancel</button></div>
+    </dialog>
     <dialog id="onionDialog" class="fields">
       <h2>Onion skin</h2>
       <p>
@@ -1317,6 +1350,7 @@ const icons = {
   wiggle: 'M2 16C5 1 10 2 8 14s8 13 7-1 8-9 7 1',
   play: 'M8 4l12 8-12 8z',
   pause: 'M8 5v14 M16 5v14',
+  between: 'M4 5v14 M20 5v14 M9 8v8 M12 7v10 M15 8v8',
   onion: 'M15 6a7 7 0 1 1-10 10 M21 8a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
   copy: 'M8 8h13v13H8z M4 16H2V2h14v2',
   trash: 'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
@@ -4754,7 +4788,9 @@ function drawWithExtras(c, op, tick, cell = 1) {
       ? 'destination-out'
       : op.alphaLock
         ? 'source-atop'
-        : 'source-over';
+        : op.behind
+          ? 'destination-over'
+          : 'source-over';
   c.drawImage(tmp, 0, 0);
   c.restore();
 }
@@ -4790,7 +4826,8 @@ drawOp = function (c, op, tick) {
     op.symmetry ||
     op.alphaLock ||
     op.selection ||
-    op.composite
+    op.composite ||
+    op.behind
   )
     return drawWithExtras(c, op, tick);
   return legacyDrawOp(c, op, tick);
@@ -4803,7 +4840,8 @@ drawPixelOp = function (c, op, tick, cell) {
     op.symmetry ||
     op.alphaLock ||
     op.selection ||
-    op.composite
+    op.composite ||
+    op.behind
   )
     return drawWithExtras(c, op, tick, cell);
   return legacyDrawPixelOp(c, op, tick, cell);
@@ -5112,6 +5150,7 @@ validateProject = function (v) {
         }
         if (op.alphaLock !== undefined && typeof op.alphaLock !== 'boolean')
           throw Error('Invalid alpha lock');
+        if (op.behind !== undefined && typeof op.behind !== 'boolean') throw Error('Invalid fill order');
         if (op.composite !== undefined && op.composite !== 'erase')
           throw Error('Invalid image operation');
         if (op.selection) {
@@ -8638,6 +8677,7 @@ function drawSpray(c, op, tick, cell = 1) {
 
 function syncSprayUI() {
   $('sprayControls').classList.toggle('hidden', tool !== 'spray');
+  $('fillControls').classList.toggle('hidden', tool !== 'fill');
   for (const [id, key] of [
     ['sprayDensity', 'density'],
     ['sprayDotSize', 'dotSize'],
@@ -11156,6 +11196,7 @@ const guide=document.createElement('button');guide.type='button';guide.textConte
  window.JagoResourceShelf={bind(a){adapter=a;const add=()=>{const menu=document.querySelector('.suite-resource-menu');if(!menu){setTimeout(add,200);return;}const b=document.createElement('button');b.textContent='Shared shelf…';b.onclick=open;menu.append(b)};add()},open,request};
 })();
 
+/* SEND BEGIN */
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cameron Jago Lis Illustrates.
 (() => {
@@ -11167,13 +11208,28 @@ const guide=document.createElement('button');guide.type='button';guide.textConte
     if(!value||!['project','asset','collection'].every(k=>typeof value[k]==='string'&&value[k].length<=300)||!value.project)return null;
     return {project:value.project,asset:value.asset,collection:value.collection};
   }
-  const names={wobble:'Wobble',dither:'Dither',repeat:'Repeat',worldbuilding:'Worldbuilding',material:'Material',music:'Music + SFX',library:'Library + Production',pulse:'Pulse'},by=id=>document.getElementById(id);
+  // Every studio, with its bar colour, its lettering colour and what it does with artwork.
+  const places={wobble:['Wobble','#b5452c','#ffe3b0','Draw over it and make it move'],dither:['Dither','#f2b12c','#14252b','Print it in a few inks'],repeat:['Repeat','#007f7a','#fff3d6','Turn it into a pattern'],material:['Material','#64402a','#ffd9a3','Make it paper, glass or metal'],worldbuilding:['World','#2c5a41','#f2ebd2','Put it on a map or in your world'],pulse:['Pulse','#3b2a63','#ffd36b','Make it move to music'],workshop:['3D Workshop','#3b444d','#ffc27a','Stand it up in 3D'],library:['Library','#2f5a86','#fff3d6','Keep it and lay it out'],music:['Sound','#2b3a78','#ffd36b','Use it as cover art']};
+  const forSound={wobble:'Draw to it',dither:'Add it to a print loop',repeat:'Add it to a moving pattern',material:'Keep it with a material',worldbuilding:'Give a place its sound',pulse:'Make visuals for it',library:'Keep it with your files'};
+  const names=Object.fromEntries(Object.entries(places).map(([id,p])=>[id,p[0]])),extensions={wobble:'.jago',dither:'.jagodither',repeat:'.jagorepeat',worldbuilding:'.jagoworld',material:'.jagomaterial',music:'.jagomusic',library:'.jagolibrary',pulse:'.jagopulse',workshop:'.jago3d'},by=id=>document.getElementById(id);
   const note=text=>{by('suiteStatus').textContent=text;};
   const style=document.createElement('style');style.textContent='.jago-suite-dialog{width:min(590px,92vw);max-height:86vh;overflow:auto;padding:26px;border:1px solid #b7aa90;border-radius:8px;background:var(--paper,var(--panel,#fcf6e7));color:var(--ink,var(--text,#294e68));font:14px Trebuchet MS,Segoe UI,sans-serif}.jago-suite-dialog::backdrop{background:#17253599}.jago-suite-dialog [hidden]{display:none!important}.jago-suite-dialog h2{font-size:23px;margin:0 0 12px}.jago-suite-dialog p{line-height:1.55}.jago-suite-dialog label{display:block;margin:12px 0;font-size:13px}.jago-suite-dialog select,.jago-suite-dialog input[type=number]{display:block;width:100%;margin-top:5px;padding:8px;background:var(--panel,var(--raised,#f1eadc));color:var(--ink,var(--text,#294e68));border:1px solid var(--line,#c9baa0)}.jago-suite-dialog button{padding:9px 13px;border:1px solid var(--line,#c9baa0);border-radius:4px;background:#f1eadc;color:#294e68;cursor:pointer}.jago-suite-dialog .suite-primary{background:var(--gold,var(--accent,#edce83));color:var(--button-ink,#294e68)}.suite-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.suite-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.suite-small{font-size:12px;color:var(--muted,#52677a)}.suite-check input{width:auto!important;display:inline!important}.suite-close{float:right}.suite-preview{width:100%;max-height:180px;object-fit:contain;background:repeating-conic-gradient(#e5dfd3 0 25%,#f7f1e5 0 50%) 0/16px 16px}.suite-entry{font-size:12px!important;white-space:nowrap}.suite-credit{border-top:1px solid #c9baa0;padding-top:12px;margin-top:20px}';style.textContent+='.suite-resources{position:relative;display:inline-block;margin:4px}.suite-resources summary{cursor:pointer;padding:9px 12px;white-space:nowrap;border:1px solid var(--line,#b7aa90);border-radius:5px}.suite-resource-menu{position:absolute;right:0;top:100%;z-index:1500;background:var(--panel,var(--paper,#fcf6e7));border:1px solid var(--line,#b7aa90);padding:10px;min-width:190px;box-shadow:0 8px 24px #0003}.suite-resource-menu button{display:block;width:100%;margin:5px 0}';style.textContent+="\n/* Shared actions have one consistent trailing position across all studios. */\n.suite-shared-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto;flex:0 0 auto;flex-wrap:wrap}.suite-shared-actions>.suite-entry,.suite-shared-actions>.suite-resources>summary{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:36px;height:36px;padding:0 12px;font:inherit;font-size:13px;line-height:1;white-space:nowrap;border-radius:6px;margin:0}.suite-shared-actions>.suite-resources{margin:0}.suite-shared-actions .suite-resource-menu{margin-top:6px}.suite-shared-actions button:focus-visible,.suite-shared-actions summary:focus-visible{outline:2px solid var(--accent,#b58243);outline-offset:3px}@media(max-width:1000px){.suite-shared-actions{margin-left:0;justify-content:flex-start}}\n";document.head.append(style);
-  const dialog=document.createElement('dialog');dialog.id='suiteDialog';dialog.className='jago-suite-dialog';dialog.innerHTML='<button class="suite-close" id="suiteClose" aria-label="Close studio handoff">×</button><h2>A little artwork. More places to play.</h2><p>Take your work to another Jago studio. Make and treat surfaces in Material, keep drawing in Wobble, try an ink treatment in Dither, make a pattern in Repeat, or build maps and world references in Worldbuilding.</p><section id="suiteSend"><label>Send to<select id="suiteDestination"></select></label><label>Artwork<select id="suiteScope"><option value="whole">Whole composition</option><option value="selected">Selected layer / group</option></select></label><label>Layer treatment<select id="suiteLayers"><option value="combined">Combined artwork</option><option value="separate">Separate layers</option></select></label><div class="suite-grid"><label>Transfer type<select id="suiteType"><option value="still">Still artwork</option><option value="loop">Animated loop</option></select></label><label>Frame rate<input id="suiteFPS" type="number" min="1" max="24" value="12"></label></div><label>Loop seconds<input id="suiteSeconds" type="number" min="0.25" max="12" step="0.25" value="4"></label><label>Transfer resolution<select id="suiteSize"><option value="1280">Up to 1280 px · balanced</option><option value="720">Up to 720 px · smaller loops</option><option value="2048">Up to 2048 px · finer detail</option></select></label><label class="suite-check"><input id="suiteAlpha" type="checkbox" checked> Transparent artwork</label><label class="suite-check"><input id="suiteOriginal" type="checkbox" checked> Include the editable original</label><p class="suite-small" id="suiteTransferNote"></p><div class="suite-row"><button id="suiteDirect" class="suite-primary">Send & open studio</button><button id="suiteSave">Save transfer file</button><button id="suiteConnect">Connect Windows apps</button></div></section><section id="suiteReceive" hidden><img class="suite-preview" id="suitePreview" alt="Incoming artwork"><p id="suiteIncoming"></p><label>Bring it in as<select id="suitePurpose"><option value="pattern">Pattern artwork</option><option value="texture">Continuous texture</option><option value="feed">Scrolling strip artwork</option></select></label><label>Destination<select id="suiteImportMode"><option value="add">Add to this project</option><option value="new">Start a new project</option><option value="update">Update linked artwork</option></select></label><div class="suite-row"><button id="suiteImport" class="suite-primary">Bring artwork in</button><button id="suiteGetOriginal">Save editable original</button></div></section><p id="suiteStatus" role="status" class="suite-small"></p><div class="suite-row"><button id="suiteOpenFile">Open transfer / PNG loop</button><button id="suiteReturn" hidden>Send back to source studio</button></div><p class="suite-small suite-credit"><b>Open source. Free forever.</b><br>Your artwork stays on your device. The transfer carries images, timing and optional editable source; it does not make another studio’s effects editable here.</p>';document.body.append(dialog);
+  style.textContent+=`
+#suiteDialog{width:min(680px,94vw);padding:24px}#suiteDialog h2{margin:0 0 14px}
+#suiteDialog .fields label{margin:0 0 6px;font-size:14px;font-weight:500}#suiteDialog .fields label>select,#suiteDialog .fields label>input[type=number]{display:block;width:auto;margin:0 0 0 auto;background:none;border:0;padding:0 18px 0 0;height:36px}#suiteDialog .fields label>input[type=number]{padding:0;width:72px}#suiteDialog .fields label>input[type=checkbox]{margin:0!important;order:-1}
+.suite-plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:8px;margin-bottom:14px}
+#suiteDialog .suite-plates button{display:block;height:auto;min-height:66px;padding:10px 12px;border-radius:10px;text-align:left;white-space:normal;background:var(--plate);color:var(--letters);line-height:1.25}
+.suite-plates b{display:block;font:400 17px/1.2 var(--j-sign,"Arial Black",sans-serif)}#suiteDialog .suite-plates small{color:inherit;display:block;margin-top:3px;font-size:12.5px;font-weight:500;opacity:.92}
+#suiteDialog .suite-plates button[aria-pressed=true]{box-shadow:0 0 0 3px var(--j-panel,#fff),0 0 0 6px var(--j-go,#f2b12c)}
+#suiteDialog .suite-check input[type=checkbox]{display:inline-grid!important;flex:none;width:20px!important;height:20px!important}#suiteDialog details{border:0;margin:2px 0 6px;padding:0}#suiteDialog summary{padding:8px 0}
+#suiteDialog .suite-arrives{margin:10px 0 0;font-size:14px;line-height:1.45}#suiteDialog .suite-small{margin:8px 0 0;font-size:13px}#suiteDialog #suiteStatus:empty{display:none}
+#suiteDialog .suite-row{margin-top:14px;align-items:center}#suiteDialog .suite-row .suite-primary{height:42px;padding:0 20px}#suiteDialog .suite-preview{max-height:230px;border-radius:10px;margin-bottom:12px}
+#suiteToast{position:fixed;left:50%;bottom:28px;translate:-50% 0;z-index:3000;padding:12px 18px;border-radius:10px;background:var(--j-on,#14252b);color:var(--j-onText,#fff);font:600 14px/1.4 var(--j-face,sans-serif);box-shadow:0 10px 34px #0007;max-width:min(520px,90vw)}
+`;
+  const dialog=document.createElement('dialog');dialog.id='suiteDialog';dialog.className='jago-suite-dialog';dialog.setAttribute('aria-labelledby','suiteTitle');dialog.innerHTML='<button class="suite-close" id="suiteClose" aria-label="Close">×</button><h2 id="suiteTitle">Send to</h2><section id="suiteSend"><div class="suite-plates" id="suitePlates" role="group" aria-label="Studio"></div><div class="fields"><label hidden>Send to<select id="suiteDestination"></select></label><label>Artwork<select id="suiteScope"><option value="whole">All of it</option><option value="selected">Only what is selected</option></select></label><label>Layers<select id="suiteLayers"><option value="combined">One picture</option><option value="separate">Separate layers</option></select></label><label>Movement<select id="suiteType"><option value="still">Still</option><option value="loop">Moving loop</option></select></label><label data-unit="s">Loop length<input id="suiteSeconds" type="number" min="0.25" max="12" step="0.25" value="4"></label><label>Frames each second<input id="suiteFPS" type="number" min="1" max="24" value="12"></label></div><details id="suiteMore"><summary>Size and contents</summary><div class="fields"><label>Longest side<select id="suiteSize"><option value="720">720 px, lighter loops</option><option value="1280">1280 px</option><option value="2048">2048 px, finer detail</option></select></label><label class="suite-check"><input id="suiteAlpha" type="checkbox" checked> Clear background</label><label class="suite-check"><input id="suiteOriginal" type="checkbox" checked> Include the editable project</label></div><p class="suite-small" id="suiteTransferNote"></p></details><p class="suite-arrives" id="suiteArrives"></p><div class="suite-row"><button id="suiteDirect" class="suite-primary">Send</button><button id="suiteSave">Save as a file</button><button id="suiteConnect">Find its Windows app…</button></div></section><section id="suiteReceive" hidden><img class="suite-preview" id="suitePreview" alt="Incoming artwork"><p id="suiteIncoming"></p><div class="fields"><label>Use it as<select id="suitePurpose"><option value="pattern">A motif in the pattern</option><option value="texture">A continuous texture</option><option value="feed">A scrolling strip</option></select></label><label>Put it in<select id="suiteImportMode"><option value="add">This project</option><option value="new">A new project</option><option value="update">Place of the last version</option></select></label></div><div class="suite-row"><button id="suiteImport" class="suite-primary">Bring it in</button><button id="suiteGetOriginal">Save its editable project</button></div></section><p id="suiteStatus" role="status" class="suite-small"></p><div class="suite-row"><button id="suiteOpenFile">Open a sent file…</button><button id="suiteReturn" hidden>Send back</button></div>';document.body.append(dialog);
   const file=document.createElement('input');file.type='file';file.accept='.jagotransfer,.zip';file.hidden=true;document.body.append(file);
   function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-  function validate(p){if(!p||p.format!=='jago-studio-transfer'||p.version!==1||!names[p.sourceStudio]||typeof p.sourceProjectId!=='string'||p.sourceProjectId.length>100||typeof p.id!=='string'||!/^[a-f0-9-]{36}$/i.test(p.id)||typeof p.name!=='string'||p.name.length>160||!Number.isInteger(p.width)||!Number.isInteger(p.height)||p.width<1||p.height<1||p.width*p.height>2097152||!Array.isArray(p.layers)||!p.layers.length||p.layers.length>12||!Number.isFinite(p.seconds)||p.seconds<.25||p.seconds>12)throw Error('That is not a supported Jago studio transfer.');if(p.original&&(!names[p.original.studio]||p.original.extension!==({wobble:'.jago',dither:'.jagodither',repeat:'.jagorepeat',worldbuilding:'.jagoworld',material:'.jagomaterial',music:'.jagomusic',library:'.jagolibrary',pulse:'.jagopulse'})[p.original.studio]||!p.original.data||typeof p.original.data!=='object'))throw Error('The editable original has an unsupported format.');validateAudio(p.audio);validateFiles(p.files);let pixels=0,bytes=0;for(const l of p.layers){if(typeof l.id!=='string'||l.id.length>100||typeof l.name!=='string'||l.name.length>160||!Array.isArray(l.frames)||!l.frames.length||l.frames.length>288)throw Error('The transfer has an invalid layer.');let end=0;for(const f of l.frames){if(!Number.isFinite(f.time)||!Number.isFinite(f.duration)||f.duration<=0||Math.abs(f.time-end)>.002||typeof f.src!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(f.src))throw Error('The transfer has invalid images or timing.');end=f.time+f.duration;bytes+=f.src.length;pixels+=p.width*p.height;}if(Math.abs(end-p.seconds)>.002)throw Error('The layer timing does not match the loop.');}bytes+=(p.audio||[]).reduce((n,a)=>n+a.src.length,0)+(p.files||[]).reduce((n,a)=>n+a.src.length,0);if(bytes>100e6||pixels>96000000)throw Error('That transfer is too large. Use fewer frames, layers or smaller artwork.');return p}
+  function validate(p){if(!p||p.format!=='jago-studio-transfer'||p.version!==1||!names[p.sourceStudio]||typeof p.sourceProjectId!=='string'||p.sourceProjectId.length>100||typeof p.id!=='string'||!/^[a-f0-9-]{36}$/i.test(p.id)||typeof p.name!=='string'||p.name.length>160||!Number.isInteger(p.width)||!Number.isInteger(p.height)||p.width<1||p.height<1||p.width*p.height>2097152||!Array.isArray(p.layers)||!p.layers.length||p.layers.length>12||!Number.isFinite(p.seconds)||p.seconds<.25||p.seconds>12)throw Error('That is not a supported Jago studio transfer.');if(p.original&&(!names[p.original.studio]||p.original.extension!==extensions[p.original.studio]||!p.original.data||typeof p.original.data!=='object'))throw Error('The editable original has an unsupported format.');validateAudio(p.audio);validateFiles(p.files);let pixels=0,bytes=0;for(const l of p.layers){if(typeof l.id!=='string'||l.id.length>100||typeof l.name!=='string'||l.name.length>160||!Array.isArray(l.frames)||!l.frames.length||l.frames.length>288)throw Error('The transfer has an invalid layer.');let end=0;for(const f of l.frames){if(!Number.isFinite(f.time)||!Number.isFinite(f.duration)||f.duration<=0||Math.abs(f.time-end)>.002||typeof f.src!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(f.src))throw Error('The transfer has invalid images or timing.');end=f.time+f.duration;bytes+=f.src.length;pixels+=p.width*p.height;}if(Math.abs(end-p.seconds)>.002)throw Error('The layer timing does not match the loop.');}bytes+=(p.audio||[]).reduce((n,a)=>n+a.src.length,0)+(p.files||[]).reduce((n,a)=>n+a.src.length,0);if(bytes>100e6||pixels>96000000)throw Error('That transfer is too large. Use fewer frames, layers or smaller artwork.');return p}
   function validateFiles(files){if(files===undefined)return;if(!Array.isArray(files)||files.length>4)throw Error('Use up to four score or font attachments.');for(const f of files){if(!f||!['midi','font'].includes(f.kind)||typeof f.name!=='string'||f.name.length>160||typeof f.src!=='string'||!/^data:[a-z0-9.+/-]+;base64,[A-Za-z0-9+/=]+$/i.test(f.src)||f.src.length>(f.kind==='midi'?2800000:11000000))throw Error('Invalid score or font attachment.');const bytes=atob(f.src.split(',')[1]);if(f.kind==='midi'&&!bytes.startsWith('MThd'))throw Error('The score is not a Standard MIDI File.');if(f.kind==='font'&&!['OTTO','wOFF','wOF2','true','ttcf','\x00\x01\x00\x00'].includes(bytes.slice(0,4)))throw Error('Unsupported font file.');}}
   function suiteCRC(bytes){let crc=0xffffffff;for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return (crc^0xffffffff)>>>0;}
 async function suiteUnzip(bytes) {
@@ -11256,25 +11312,62 @@ async function suiteUnzip(bytes) {
 }
 
   async function readSequence(file){const files=await suiteUnzip(new Uint8Array(await file.arrayBuffer()));if(!files.has('timing.json'))throw Error('This PNG loop needs timing.json. Export PNG frames from a Jago studio.');const t=JSON.parse(new TextDecoder().decode(files.get('timing.json')));if(t.format!=='jago-png-sequence'||t.version!==1||!Array.isArray(t.frames)||!t.frames.length||t.frames.length>288)throw Error('Use a Jago PNG loop with up to 288 frames.');let seconds=0;for(const f of t.frames){if(typeof f.file!=='string'||!files.has(f.file)||!Number.isFinite(f.time)||!Number.isFinite(f.duration)||f.duration<=0||Math.abs(f.time-seconds)>.002)throw Error('This PNG loop has missing frames or invalid timing.');seconds=f.time+f.duration}if(seconds<.25||seconds>12)throw Error('Use a loop from ¼ second to 12 seconds.');const frames=[];let width=0,height=0;for(const f of t.frames){const data=files.get(f.file);if(data[0]!==137||data[1]!==80||data[2]!==78||data[3]!==71)throw Error('The loop contains a non-PNG frame.');const url=URL.createObjectURL(new Blob([data],{type:'image/png'}));try{const img=await JagoSuite.decode(url);if(!width){width=img.width;height=img.height;if(width*height*t.frames.length>96000000||width*height>2097152)throw Error('Export a smaller PNG loop before bringing it in.')}if(img.width!==width||img.height!==height)throw Error('Loop frame dimensions must match.');const c=document.createElement('canvas');c.width=width;c.height=height;c.getContext('2d').drawImage(img,0,0);frames.push({time:f.time,duration:f.duration,src:c.toDataURL('image/png')})}finally{URL.revokeObjectURL(url)}}return {format:'jago-studio-transfer',version:1,id:crypto.randomUUID(),sourceStudio:names[t.sourceStudio]?t.sourceStudio:'wobble',sourceProjectId:typeof t.sourceProjectId==='string'?t.sourceProjectId:crypto.randomUUID(),name:typeof t.name==='string'?t.name.slice(0,160):file.name,width,height,seconds,frameRate:frames.length/seconds,layers:[{id:'composition',name:'PNG loop',blend:'source-over',frames}]};}
-  async function receive(p){validate(p);if(adapter.ready)await adapter.ready();if(working)throw Error('Please let this transfer finish first.');pending=p;by('suiteSend').hidden=true;by('suiteReceive').hidden=false;by('suitePreview').src=p.layers[0].frames[0].src;by('suiteIncoming').textContent=`${p.name} · from ${names[p.sourceStudio]} · ${p.width} × ${p.height} · ${p.layers.length} layer${p.layers.length===1?'':'s'} · ${p.layers[0].frames.length>1?p.seconds+' s loop':'still artwork'}`;by('suitePurpose').closest('label').hidden=adapter.id!=='repeat'&&!adapter.receivePurposes;if(adapter.receivePurposes)by('suitePurpose').innerHTML=adapter.receivePurposes.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');adapter.configureReceive?.(p);by('suiteGetOriginal').hidden=!p.original;let files=by('suiteAttachedFiles');if(!files){files=document.createElement('div');files.id='suiteAttachedFiles';by('suiteIncoming').after(files)}files.replaceChildren();for(const f of p.files||[]){const b=document.createElement('button');b.textContent='Save '+f.name;b.onclick=()=>{const bytes=Uint8Array.from(atob(f.src.split(',')[1]),c=>c.charCodeAt(0));save(new Blob([bytes]),f.name)};files.append(b)}by('suiteImportMode').value='add';by('suiteImportMode').querySelector('[value=update]').disabled=!adapter.hasLinked(p);by('suiteImportMode').closest('label').hidden=p.media==='audio';by('suiteImport').textContent=p.files?.length?'Bring artwork & files in':p.audio?.length?'Attach audio to this project':'Bring artwork in';note((p.files?.length?'Includes '+p.files.map(f=>f.kind+': '+f.name).join(', ')+'. MIDI opens Sound’s passage chooser; font files join the local font pool. Other studios keep a downloadable copy. ':'')+(p.audio?.length?'This transfer includes audio attachments. Playback starts only when you choose. ':'')+'Choose where this artwork should live. Your current work stays put until you bring it in.');if(!dialog.open)if(!dialog.open)dialog.showModal()}
-  async function send(direct){if(working)return;working=true;const buttons=[...dialog.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);try{note('Preparing your artwork…');if(adapter.ready)await adapter.ready();const target=by('suiteDestination').value,type=adapter.stillOnly?'still':by('suiteType').value,requestedSeconds=type==='still'?1:Number(by('suiteSeconds').value),fps=Math.round(Number(by('suiteFPS').value)),count=type==='still'?1:Math.max(1,Math.round(requestedSeconds*fps)),seconds=type==='still'?1:count/fps;if(!Number.isFinite(seconds)||!Number.isFinite(fps)||seconds<.25||seconds>12||fps<1||fps>24||count>288||target==='wobble'&&count>48)throw Error('Choose a shorter loop or lower frame rate. Wobble receives up to 48 drawing frames.');const p=await adapter.export({target,scope:by('suiteScope').value,separate:by('suiteLayers').value==='separate',seconds,fps,count,maxEdge:Number(by('suiteSize').value),alpha:by('suiteAlpha').checked,original:by('suiteOriginal').checked,progress:(i,n)=>note(`Preparing artwork · ${i} / ${n}`)});if(!p.audio&&adapter.getAudioProject?.()?.suiteAudio?.length)p.audio=structuredClone(adapter.getAudioProject().suiteAudio);if(target==='library'&&adapter.id!=='library'){const origin=libraryReturns.get(returnDocument());if(origin)p.libraryReturn=origin;}validate(p);const text=JSON.stringify(p);if(text.length>110e6)throw Error('This transfer is too large. Try fewer frames or layers.');if(direct&&window.chrome?.webview){const route=document.getElementById('suiteWorkspaceRoute')?.value||'window',sourceDocument=route==='both'?await JagoSession.capture():null;window.chrome.webview.postMessage({type:'jago-suite-send',target,text,name:p.name,route,sourceDocument});note('Opening '+names[target]+'…')}else{save(new Blob([text],{type:'application/json'}),(p.name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,70)||'Jago artwork')+'.jagotransfer');note('Transfer saved. In '+names[target]+', choose Send to studio → Open a studio transfer.')}}catch(e){note(e.message)}finally{working=false;buttons.forEach(b=>b.disabled=false)}}
-  by('suiteType').onchange=()=>{for(const id of ['suiteFPS','suiteSeconds'])by(id).closest('label').hidden=by('suiteType').value==='still'};by('suiteType').onchange();
-  by('suiteClose').onclick=()=>{if(!working)dialog.close()};by('suiteSave').onclick=()=>send(false);by('suiteDirect').onclick=()=>send(true);by('suiteConnect').onclick=()=>window.chrome?.webview?.postMessage({type:'jago-suite-connect',target:by('suiteDestination').value});by('suiteOpenFile').onclick=()=>file.click();file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>110e6)throw Error('Choose a transfer below 110 MB.');await receive(/\.zip$/i.test(f.name)?await readSequence(f):JSON.parse(await f.text()))}catch(e){note(e.message)}finally{file.value=''}};
-  by('suiteImport').onclick=async()=>{if(working)return;working=true;by('suiteImport').disabled=true;try{note('Bringing your artwork in…');if(pending.media==='audio'&&adapter.attachAudio)await adapter.attachAudio(pending.audio,pending);else{if(pending.files?.length){for(const f of pending.files){if(f.kind==='font'&&window.JagoSuiteFonts)await JagoSuiteFonts.load([{id:pending.id+'-'+f.name,family:f.family||f.name.replace(/\.[^.]+$/,''),data:f.src.split(',')[1]}]);}if(adapter.importFiles)await adapter.importFiles(pending.files);}await adapter.import(pending,{mode:by('suiteImportMode').value,purpose:by('suitePurpose').value,textureRole:by('suiteTextureRole')?.value,tileWidth:Number(by('suiteTileWidth')?.value)||128});if(pending.audio?.length&&adapter.attachAudio)await adapter.attachAudio(pending.audio,pending)}if(pending.sourceStudio==='library'){
+  const native=!!window.chrome?.webview,look=()=>{const L=window.JagoLook;if(L){L.dress(dialog);L.fill(dialog)}},plural=(n,word)=>n+' '+word+(n===1?'':'s');
+  let toastTimer;function toast(text){let t=by('suiteToast');if(!t){t=document.createElement('div');t.id='suiteToast';t.setAttribute('role','status');document.body.append(t)}t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,6000)}
+
+  /* ---------- Studio to studio in the browser ----------
+     Browser editions kept in their usual folders open each other in a tab. A page only takes artwork
+     from the page that opened it or one it opened, and it still asks before anything changes. */
+  const folders={wobble:'Jago-Wobble-Studio',dither:'Jago-Dither-Studio',repeat:'Jago-Repeat-Studio',worldbuilding:'Jago-World-Studio',material:'Jago-Material-Studio',music:'Jago-Sound-Studio',library:'Jago-Library-Studio',pulse:'Jago-Pulse-Studio',workshop:'Jago-3D-Workshop'},tabs=new Map(),greeted=new Set(),local=location.protocol==='file:',origin=local?'*':location.origin;
+  function neighbour(target){const m=!native&&location.pathname.match(/^(.*\/)Jago-(?:[^/]+-Studio|3D-Workshop)\/[^/]*$/);return m?m[1]+folders[target]+'/index.html':''}
+  const known=e=>e.origin===(local?'null':location.origin)&&(e.source===window.opener||[...tabs.values()].includes(e.source));
+  if(!native)addEventListener('message',e=>{const m=e.data;if(!m||typeof m.type!=='string'||!m.type.startsWith('jago-tab-')||!known(e))return;
+    if(m.type==='jago-tab-ready'){greeted.add(e.source);dispatchEvent(new Event('jago-tab-ready'))}
+    if(m.type==='jago-tab-transfer'){if(names[m.package?.sourceStudio]){tabs.set(m.package.sourceStudio,e.source);greeted.add(e.source)}receive(m.package).catch(err=>toast(err.message))}
+    if(m.type==='jago-tab-imported'&&names[m.studio])toast(names[m.studio]+' brought it in.')});
+  async function toTab(target,p){let tab=tabs.get(target);if(!tab||tab.closed){tab=window.open(neighbour(target),'_blank');if(!tab)return false;tabs.set(target,tab);greeted.delete(tab)}else tab.focus();
+    if(!greeted.has(tab))await new Promise((done,stop)=>{const hear=()=>{if(greeted.has(tab)){clearTimeout(timer);removeEventListener('jago-tab-ready',hear);done()}},timer=setTimeout(()=>{removeEventListener('jago-tab-ready',hear);tabs.delete(target);stop(Error(names[target]+' did not open. Use Save as a file, then drop the file onto it.'))},25000);addEventListener('jago-tab-ready',hear)});
+    tab.postMessage({type:'jago-tab-transfer',package:p},origin);return true}
+  // A sent file can be dropped anywhere on a studio.
+  addEventListener('dragover',e=>{if([...e.dataTransfer?.items||[]].some(i=>i.kind==='file'))e.preventDefault()});
+  addEventListener('drop',async e=>{const f=e.dataTransfer?.files;if(f?.length!==1||!/\.jagotransfer$/i.test(f[0].name))return;e.preventDefault();e.stopImmediatePropagation();try{if(f[0].size>110e6)throw Error('Choose a file below 110 MB.');await receive(JSON.parse(await f[0].text()))}catch(err){toast(err.message)}},true);
+
+  /* ---------- Receiving ---------- */
+  async function receive(p){validate(p);if(adapter.ready)await adapter.ready();if(adapter.accept&&await adapter.accept(p))return;if(working)throw Error('Please let this finish first.');pending=p;const moving=p.layers.some(l=>l.frames.length>1),linked=p.media!=='audio'&&adapter.hasLinked(p);
+    by('suiteTitle').textContent='From '+names[p.sourceStudio];by('suiteSend').hidden=true;by('suiteReceive').hidden=false;by('suitePreview').src=p.layers[0].frames[0].src;by('suiteIncoming').textContent=[p.name,p.media==='audio'?'':p.width+' × '+p.height+' px',p.layers.length>1?plural(p.layers.length,'layer'):'',moving?p.seconds+' second loop':''].filter(Boolean).join(', ')+'.';by('suitePurpose').closest('label').hidden=p.media==='audio'||adapter.id!=='repeat'&&!adapter.receivePurposes;if(adapter.receivePurposes)by('suitePurpose').replaceChildren(...adapter.receivePurposes.map(([value,label])=>new Option(label,value)));adapter.configureReceive?.(p);by('suiteGetOriginal').hidden=!p.original;let files=by('suiteAttachedFiles');if(!files){files=document.createElement('div');files.id='suiteAttachedFiles';by('suiteIncoming').after(files)}files.replaceChildren();for(const f of p.files||[]){const b=document.createElement('button');b.textContent='Save '+f.name;b.onclick=()=>{const bytes=Uint8Array.from(atob(f.src.split(',')[1]),c=>c.charCodeAt(0));save(new Blob([bytes]),f.name)};files.append(b)}
+    const mode=by('suiteImportMode');mode.querySelector('[value=update]').disabled=!linked;mode.value=linked?'update':'add';mode.closest('label').hidden=p.media==='audio';by('suiteImport').textContent=p.media==='audio'?'Add this sound':'Bring it in';
+    note([linked?'You brought an earlier version in before. This replaces it and keeps its place.':'',p.layers.some(l=>l.frames.length>1)&&adapter.stillOnly?names[adapter.id]+' uses the first frame of a loop.':'',p.files?.length?'Comes with '+p.files.map(f=>f.name).join(', ')+'.':'',p.media!=='audio'&&p.audio?.length?'Comes with sound, which plays only when you press Play.':''].filter(Boolean).join(' '));look();if(!dialog.open)dialog.showModal();by('suiteImport').focus()}
+
+  /* ---------- Sending ---------- */
+  const memory='jago-send-'+(document.title||'').slice(0,20),remembered=['suiteDestination','suiteLayers','suiteType','suiteFPS','suiteSize'];
+  const recall=()=>{try{return JSON.parse(localStorage.getItem(memory))||{}}catch{return {}}},keep=()=>{try{localStorage.setItem(memory,JSON.stringify(Object.fromEntries(remembered.map(id=>[id,by(id).value]))))}catch{/* Private windows still send; they only forget. */}};
+  const field=id=>by(id).closest('label'),sound=()=>adapter.id==='music';
+  function arrives(target){const moving=by('suiteType').value==='loop'&&!adapter.stillOnly,separate=by('suiteLayers').value==='separate'&&!field('suiteLayers').hidden,what=moving?'a '+by('suiteSeconds').value+' second loop':separate?'separate layers':'one picture',to=names[target];
+    if(sound())return 'Arrives in '+to+' as a sound you can play there.';
+    const first=moving?' It uses the first frame.':'';
+    return ({wobble:moving?'Arrives as '+plural(Math.max(1,Math.round(by('suiteSeconds').value*by('suiteFPS').value)),'drawing frame')+' you can draw over.':'Arrives as '+what+' you can draw over.',dither:'Arrives as '+what+', ready to print.',repeat:'Arrives as '+what+'. You choose there: motif, texture or strip.',material:'Arrives as '+(separate?'separate layers':'one picture')+'. You choose there: artwork, a repeating surface, or inside a shape.'+first,worldbuilding:'Arrives as '+what+'. You choose there: on the map, with an entry, or as a map texture.',pulse:'Arrives as '+what+' in the scene you have open.',workshop:'Arrives as '+(separate?'cards standing in a row':'a standing card')+', or on the object you select.'+first,library:'Arrives as '+(separate?'separate pictures':'a picture')+' in your collection.'+(moving?' The loop is kept with it.':''),music:'Arrives as cover art.'+first})[target]+(by('suiteOriginal').checked?' Your '+names[adapter.id]+' project goes with it, so it can be reopened later.':'')}
+  function refresh(){const select=by('suiteDestination'),target=select.value;for(const b of by('suitePlates').children)b.setAttribute('aria-pressed',b.dataset.studio===target);for(const id of ['suiteFPS','suiteSeconds'])if(!sound())field(id).hidden=adapter.stillOnly||by('suiteType').value==='still';by('suiteArrives').textContent=arrives(target);const direct=native||!!neighbour(target);by('suiteDirect').hidden=!direct;by('suiteDirect').textContent='Send to '+names[target];by('suiteSave').classList.toggle('suite-primary',!direct);by('suiteConnect').hidden=!native;look()}
+  dialog.addEventListener('input',e=>{if(e.target.closest('#suiteSend'))refresh()});dialog.addEventListener('change',e=>{if(e.target.closest('#suiteSend'))refresh()});
+  by('suitePlates').onclick=e=>{const b=e.target.closest('button');if(!b)return;by('suiteDestination').value=b.dataset.studio;by('suiteDestination').dispatchEvent(new Event('change',{bubbles:true}))};
+  async function send(direct){if(working)return;working=true;const buttons=[...dialog.querySelectorAll('button')].filter(b=>!b.disabled);buttons.forEach(b=>b.disabled=true);try{note('Getting your artwork ready…');if(adapter.ready)await adapter.ready();const target=by('suiteDestination').value,type=adapter.stillOnly?'still':by('suiteType').value,requestedSeconds=type==='still'?1:Number(by('suiteSeconds').value),fps=Math.round(Number(by('suiteFPS').value)),count=type==='still'?1:Math.max(1,Math.round(requestedSeconds*fps)),seconds=type==='still'?1:count/fps;if(!Number.isFinite(seconds)||!Number.isFinite(fps)||seconds<.25||seconds>12||fps<1||fps>24||count>288)throw Error('Choose a loop from a quarter of a second to 12 seconds, at up to 24 frames each second.');if(target==='wobble'&&count>48)throw Error('Wobble takes up to 48 frames. Use '+Math.max(1,Math.floor(48/requestedSeconds))+' frames each second, or a shorter loop.');const p=await adapter.export({target,scope:by('suiteScope').value,separate:by('suiteLayers').value==='separate',seconds,fps,count,maxEdge:Number(by('suiteSize').value),alpha:by('suiteAlpha').checked,original:by('suiteOriginal').checked,progress:(i,n)=>note(n>1?'Getting your artwork ready, '+i+' of '+n:'Getting your artwork ready…')});if(!p.audio&&adapter.getAudioProject?.()?.suiteAudio?.length)p.audio=structuredClone(adapter.getAudioProject().suiteAudio);if(target==='library'&&adapter.id!=='library'){const origin=libraryReturns.get(returnDocument());if(origin)p.libraryReturn=origin;}validate(p);const text=JSON.stringify(p);if(text.length>110e6)throw Error('This is too large to send. Try fewer frames or layers.');keep();if(direct&&native){const route=document.getElementById('suiteWorkspaceRoute')?.value||'window',sourceDocument=route==='both'?await JagoSession.capture():null;window.chrome.webview.postMessage({type:'jago-suite-send',target,text,name:p.name,route,sourceDocument});note('Opening '+names[target]+'…')}else if(direct&&neighbour(target)){note('Opening '+names[target]+'…');if(await toTab(target,p)){dialog.close();toast('Sent to '+names[target]+'. It is waiting in its own tab.')}else note('Your browser stopped the new tab. Allow pop-ups for this page, or use Save as a file.')}else{save(new Blob([text],{type:'application/json'}),(p.name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,70)||'Jago artwork')+'.jagotransfer');note('Saved. Open '+names[target]+' and drop the file onto it.')}}catch(e){note(e.message)}finally{working=false;buttons.forEach(b=>b.disabled=false)}}
+  by('suiteClose').onclick=()=>{if(!working)dialog.close()};by('suiteSave').onclick=()=>send(false);by('suiteDirect').onclick=()=>send(true);by('suiteConnect').onclick=()=>window.chrome?.webview?.postMessage({type:'jago-suite-connect',target:by('suiteDestination').value});by('suiteOpenFile').onclick=()=>file.click();file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>110e6)throw Error('Choose a file below 110 MB.');await receive(/\.zip$/i.test(f.name)?await readSequence(f):JSON.parse(await f.text()))}catch(e){note(e instanceof SyntaxError?'That is not a file sent from a Jago studio.':e.message)}finally{file.value=''}};
+  by('suiteImport').onclick=async()=>{if(working)return;working=true;by('suiteImport').disabled=true;try{note('Bringing it in…');if(pending.media==='audio'&&adapter.attachAudio)await adapter.attachAudio(pending.audio,pending);else{if(pending.files?.length){for(const f of pending.files){if(f.kind==='font'&&window.JagoSuiteFonts)await JagoSuiteFonts.load([{id:pending.id+'-'+f.name,family:f.family||f.name.replace(/\.[^.]+$/,''),data:f.src.split(',')[1]}]);}if(adapter.importFiles)await adapter.importFiles(pending.files);}await adapter.import(pending,{mode:by('suiteImportMode').value,purpose:by('suitePurpose').value,textureRole:by('suiteTextureRole')?.value,tileWidth:Number(by('suiteTileWidth')?.value)||128});if(pending.audio?.length&&adapter.attachAudio)await adapter.attachAudio(pending.audio,pending)}if(pending.sourceStudio==='library'){
  const origin=libraryReturn(pending.libraryReturn),doc=returnDocument();
  if(origin&&doc&&typeof doc==='object')libraryReturns.set(doc,origin);
-}adapter.lastSource=pending.sourceStudio;window.chrome?.webview?.postMessage({type:'jago-suite-imported',id:pending.id,source:pending.sourceStudio});by('suiteReturn').hidden=pending.sourceStudio===adapter.id;note('Artwork added. Make something lovely with it.');dialog.close()}catch(e){note(e.message)}finally{working=false;by('suiteImport').disabled=false}};
+}adapter.lastSource=pending.sourceStudio;window.chrome?.webview?.postMessage({type:'jago-suite-imported',id:pending.id,source:pending.sourceStudio});const from=tabs.get(pending.sourceStudio);if(from&&!from.closed)from.postMessage({type:'jago-tab-imported',studio:adapter.id},origin);note('');dialog.close();toast('Brought in from '+names[pending.sourceStudio]+(pending.sourceStudio===adapter.id?'.':'. Send… can take it back when you are done.'))}catch(e){note(e.message)}finally{working=false;by('suiteImport').disabled=false}};
   by('suiteGetOriginal').onclick=()=>{if(pending?.original)save(new Blob([JSON.stringify(pending.original.data)],{type:'application/json'}),pending.name+pending.original.extension)};
-  function open(){by('suiteType').querySelector('[value=loop]').disabled=!!adapter.stillOnly;if(adapter.stillOnly)by('suiteType').value='still';by('suiteSend').hidden=false;by('suiteReceive').hidden=true;note('');const native=!!window.chrome?.webview;by('suiteDirect').hidden=!native;by('suiteConnect').hidden=!native;by('suiteLayers').options[1].textContent=adapter.separateLabel||'Separate layers';by('suiteLayers').options[1].disabled=adapter.canSeparate? !adapter.canSeparate():false;if(by('suiteLayers').options[1].disabled)by('suiteLayers').value='combined';by('suiteSeconds').value=adapter.seconds();by('suiteReturn').hidden=!adapter.lastSource||adapter.lastSource===adapter.id;by('suiteTransferNote').textContent=adapter.note||'Each layer keeps the same canvas and timing. Rendered effects travel with the artwork; the included original keeps their editable settings.';if(!dialog.open)dialog.showModal()}
-  by('suiteReturn').onclick=()=>{open();by('suiteDestination').value=adapter.lastSource};
+  function open(){const saved=recall(),select=by('suiteDestination'),plates=by('suitePlates');by('suiteTitle').textContent='Send to';plates.replaceChildren(...[...select.options].map(o=>{const [name,colour,letters,use]=places[o.value],b=document.createElement('button'),title=document.createElement('b'),small=document.createElement('small');b.type='button';b.dataset.studio=o.value;b.style.setProperty('--plate',colour);b.style.setProperty('--letters',letters);title.textContent=name;small.textContent=sound()?forSound[o.value]:use;b.append(title,small);return b}));
+    for(const id of remembered)if(saved[id]&&(by(id).type==='number'||[...by(id).options].some(o=>o.value===saved[id])))by(id).value=saved[id];if(!saved.suiteDestination&&sound())select.value='pulse';if(adapter.lastSource&&adapter.lastSource!==adapter.id&&[...select.options].some(o=>o.value===adapter.lastSource))select.value=adapter.lastSource;
+    field('suiteType').hidden=!!adapter.stillOnly;if(adapter.stillOnly)by('suiteType').value='still';by('suiteSend').hidden=false;by('suiteReceive').hidden=true;note('');by('suiteLayers').options[1].textContent=adapter.separateLabel||'Separate layers';by('suiteLayers').options[1].disabled=adapter.canSeparate? !adapter.canSeparate():false;if(by('suiteLayers').options[1].disabled)by('suiteLayers').value='combined';by('suiteSeconds').value=Number(adapter.seconds().toFixed(2));by('suiteReturn').hidden=true;by('suiteTransferNote').textContent=adapter.note||'Effects are drawn into the artwork. The included project keeps their settings.';adapter.configureSend?.();select.dispatchEvent(new Event('change',{bubbles:true}));refresh();setTimeout(refresh);if(!dialog.open)dialog.showModal();plates.querySelector('[aria-pressed=true]')?.focus()}
+  by('suiteReturn').onclick=()=>{open();by('suiteDestination').value=adapter.lastSource;refresh()};
   if(window.chrome?.webview)window.chrome.webview.addEventListener('message',e=>{if(e.data?.type==='jago-suite-receive')receive(e.data.package).catch(err=>note(err.message));if(e.data?.type==='jago-suite-status')note(e.data.message)});
   function validateAudio(items){if(items==null)return;if(!Array.isArray(items)||items.length>4)throw Error('Use up to four audio attachments.');let bytes=0;for(const a of items){if(!a||typeof a.name!=='string'||a.name.length>160||typeof a.src!=='string'||!/^data:audio\/(wav|mpeg|ogg);base64,[A-Za-z0-9+/=]+$/.test(a.src)||a.src.length>16000000||!Number.isFinite(a.seconds)||a.seconds<=0||a.seconds>300)throw Error('Unsupported audio attachment. Use a WAV, MP3 or Ogg below 12 MB and five minutes.');bytes+=a.src.length}if(bytes>40000000)throw Error('Audio attachments exceed the 30 MB project budget.');}
-window.JagoSuite={validateAudio,capabilities:{wobble:['image','loop','audio'],dither:['image','loop','audio','palette'],repeat:['image','loop','tile','audio'],material:['image','tile','audio','channels'],worldbuilding:['image','audio','lore'],music:['image','audio'],library:['image','loop','audio','pdf'],pulse:['audio','musical-timing']},register(a){adapter=a;if(window.JagoResourceShelf)JagoResourceShelf.bind(a);if(window.JagoSession)JagoSession.bind(a);if(window.JagoSuiteToolbar)JagoSuiteToolbar.bind(a);if(window.JagoSuiteHelp)JagoSuiteHelp.bind(a);if(window.JagoSuiteAudio)JagoSuiteAudio.bind(a);if(window.JagoSuiteFonts)JagoSuiteFonts.bind(a);const resources=document.createElement('details');resources.className='suite-resources';resources.innerHTML='<summary>Resources</summary><div class="suite-resource-menu"></div>';const menu=resources.querySelector('div');for(const id of ['suiteProjectAudio','suiteFonts'])if(by(id))menu.append(by(id));(document.querySelector('.top-actions')||document.querySelector('header .actions')||document.querySelector('header .header-actions')||document.querySelector('header')).append(resources);const sharedActions=document.createElement('div');sharedActions.className='suite-shared-actions';resources.parentElement.append(sharedActions);sharedActions.append(resources);requestAnimationFrame(()=>{const send=by('sendToStudio');if(send)sharedActions.prepend(send)});menu.addEventListener('click',e=>{if(e.target.closest('button'))resources.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape')resources.open=false});by('suiteDestination').innerHTML=Object.entries(names).filter(([id])=>id!==a.id&&(!a.destinations||a.destinations.includes(id))).map(([id,n])=>`<option value="${id}">${n} Studio</option>`).join('');const button=document.createElement('button');button.className='suite-entry';button.id='sendToStudio';button.textContent='Send to studio';button.onclick=open;(document.querySelector('.top-actions')||document.querySelector('header .actions')||document.querySelector('header .header-actions')||document.querySelector('header')).append(button);const help=document.getElementById('helpDialog');if(help){const section=document.createElement('section');section.innerHTML='<h3>Seven studios. More ways to play.</h3><p>Send to studio takes selected artwork or a whole composition to Wobble, Dither, Repeat, Worldbuilding, Material, Music + SFX or Library + Production. Bring moving drawings into a pattern, print a loop, or draw over a tiled background. Send separate layers when you want room to keep working.</p><p>On Windows, keep the seven apps together for direct handoff. Connect Windows apps locates a studio stored elsewhere. In the browser, save a .jagotransfer file and open it through Send to studio in the receiving app. Add to this project keeps your current work; Update linked artwork replaces a previous transfer while keeping its placement.</p><p><b>Open source. Free forever.</b> Keep .jago, .jagodither, .jagorepeat, .jagoworld, .jagomaterial, .jagomusic and .jagolibrary originals for full editing. Transfers carry rendered images and optional original projects, with loops up to 12 seconds; Wobble receives up to 48 frames. PNG sequence ZIPs open here too.</p>';const about=[...help.querySelectorAll('h3')].find(h=>h.textContent.includes('About'));if(about){const parent=about.parentElement;help.insertBefore(section,parent===help?about:parent)}else help.append(section)}},receive,validate,open,save,async waitReady(test){for(let i=0;i<200;i++){if(test())return;await new Promise(r=>setTimeout(r,50))}throw Error('The studio is still opening. Try the transfer again in a moment.');},get adapter(){return adapter},frameAt(layer,time,seconds){time=((time%seconds)+seconds)%seconds;return layer.frames.find(f=>time>=f.time&&time<f.time+f.duration)||layer.frames.at(-1)},async decode(src){const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('An artwork image could not be opened.'));image.src=src});return image},dimensions(w,h,max=1280){const scale=Math.min(1,max/Math.max(w,h),Math.sqrt(2097152/(w*h)));return [Math.max(16,Math.round(w*scale)),Math.max(16,Math.round(h*scale))]},key(p,l){return p.sourceStudio+':'+p.sourceProjectId+':'+l.id},identity(current){return current||crypto.randomUUID()},yield:()=>new Promise(r=>setTimeout(r,0))};
+window.JagoSuite={validateAudio,capabilities:{wobble:['image','loop','audio'],dither:['image','loop','audio','palette'],repeat:['image','loop','tile','audio'],material:['image','tile','audio','channels'],worldbuilding:['image','audio','lore'],music:['image','audio'],library:['image','loop','audio','pdf'],pulse:['image','loop','audio','musical-timing'],workshop:['image','tile','channels']},register(a){adapter=a;if(window.JagoResourceShelf)JagoResourceShelf.bind(a);if(window.JagoSession)JagoSession.bind(a);if(window.JagoSuiteToolbar)JagoSuiteToolbar.bind(a);if(window.JagoSuiteHelp)JagoSuiteHelp.bind(a);if(window.JagoSuiteAudio)JagoSuiteAudio.bind(a);if(window.JagoSuiteFonts)JagoSuiteFonts.bind(a);const resources=document.createElement('details');resources.className='suite-resources';resources.innerHTML='<summary>Resources</summary><div class="suite-resource-menu"></div>';const menu=resources.querySelector('div');for(const id of ['suiteProjectAudio','suiteFonts'])if(by(id))menu.append(by(id));(document.querySelector('.top-actions')||document.querySelector('header .actions')||document.querySelector('header .header-actions')||document.querySelector('header')||by('sendSlot')||document.body).append(resources);const sharedActions=document.createElement('div');sharedActions.className='suite-shared-actions';resources.parentElement.append(sharedActions);sharedActions.append(resources);requestAnimationFrame(()=>{const send=by('sendToStudio');if(send)sharedActions.prepend(send)});menu.addEventListener('click',e=>{if(e.target.closest('button'))resources.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape')resources.open=false});by('suiteDestination').innerHTML=Object.entries(names).filter(([id])=>id!==a.id&&(!a.destinations||a.destinations.includes(id))).filter(([id])=>a.id!=='music'||forSound[id]).map(([id,n])=>`<option value="${id}">${n}</option>`).join('');if(!menu.children.length&&!window.JagoResourceShelf)resources.remove();const button=document.createElement('button');button.className='suite-entry';button.id='sendToStudio';button.textContent='Send…';button.onclick=open;(document.querySelector('.top-actions')||document.querySelector('header .actions')||document.querySelector('header .header-actions')||document.querySelector('header')||by('sendSlot')||document.body).append(button);if(!native&&window.opener)try{window.opener.postMessage({type:'jago-tab-ready',studio:a.id},origin)}catch{/* Opened from somewhere else. */}const help=document.getElementById('helpDialog');if(help&&!by('suiteHelpSection')){const section=document.createElement('section');section.id='suiteHelpSection';section.innerHTML='<h3>Work across studios</h3><p>Send… takes all of your artwork, or only what is selected, to another Jago studio as a still, separate layers or a moving loop. The other studio shows it first and asks where it should go; your current work stays as it is.</p><p>Sending again from the same project offers to replace the earlier version and keep its place. Save as a file works between computers: drop the file onto any studio. Loops run up to 12 seconds, and Wobble takes up to 48 frames.</p>';const about=[...help.querySelectorAll('h3')].find(h=>h.textContent.includes('About'));if(about){const parent=about.parentElement;help.insertBefore(section,parent===help?about:parent)}else help.append(section)}},receive,validate,open,save,async waitReady(test){for(let i=0;i<200;i++){if(test())return;await new Promise(r=>setTimeout(r,50))}throw Error('The studio is still opening. Try the transfer again in a moment.');},get adapter(){return adapter},frameAt(layer,time,seconds){time=((time%seconds)+seconds)%seconds;return layer.frames.find(f=>time>=f.time&&time<f.time+f.duration)||layer.frames.at(-1)},async decode(src){const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('An artwork image could not be opened.'));image.src=src});return image},dimensions(w,h,max=1280){const scale=Math.min(1,max/Math.max(w,h),Math.sqrt(2097152/(w*h)));return [Math.max(16,Math.round(w*scale)),Math.max(16,Math.round(h*scale))]},key(p,l){return p.sourceStudio+':'+p.sourceProjectId+':'+l.id},identity(current){return current||crypto.randomUUID()},toast,yield:()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)})};
 })();
 
 // SPDX-License-Identifier: MIT
-(()=>{if(!window.chrome?.webview)return;let tabs=[],external=[],embedded=false,available=false,lastTarget=null;const names={wobble:'Wobble',dither:'Dither',repeat:'Repeat',worldbuilding:'World',material:'Material',music:'Sound',library:'Library',pulse:'Pulse'};
-function update(){const target=document.getElementById('suiteDestination')?.value;if(!target)return;let select=document.getElementById('suiteWorkspaceRoute');if(!select){const label=document.createElement('label');label.textContent='Open in';select=document.createElement('select');select.id='suiteWorkspaceRoute';label.append(select);document.getElementById('suiteDestination').parentElement.after(label)}const old=select.value,choices=embedded?[['new','New Workscape tab'],...tabs.filter(t=>t.studio===target&&!t.detached).map(t=>[t.id,'Existing tab: '+t.name]),['window','Separate studio window']]:[['window','Separate studio window'],...(available?[['workspace','New tab in Workscape'],...external.filter(t=>t.studio===target).map(t=>['workspace|'+t.session+'|'+t.id,'Existing Workscape tab: '+t.name]),['both','Open both projects in Workscape (copies current project)']]:[])];select.replaceChildren(...choices.map(([value,text])=>new Option(text,value)));if(lastTarget===target&&choices.some(([value])=>value===old))select.value=old;else select.value=embedded?(tabs.find(t=>t.studio===target&&!t.detached)?.id||'new'):'window';lastTarget=target;let hint=document.getElementById('suiteRouteHint');if(!hint){hint=document.createElement('p');hint.id='suiteRouteHint';hint.className='hint';select.parentElement.after(hint)}select.onchange=()=>hint.textContent=select.value==='both'?'Your editable project is copied into a source tab alongside the destination. Its standalone window stays open.':select.value==='window'?'Opens or reuses the destination studio in a separate window.':'The transfer opens inside Workscape. Your receiving project stays unchanged until you bring it in.';select.onchange();}
+(()=>{if(!window.chrome?.webview)return;let tabs=[],external=[],embedded=false,available=false,lastTarget=null;const names={wobble:'Wobble',dither:'Dither',repeat:'Repeat',worldbuilding:'World',material:'Material',music:'Sound',library:'Library',pulse:'Pulse',workshop:'3D Workshop'};
+function update(){const target=document.getElementById('suiteDestination')?.value;if(!target)return;let select=document.getElementById('suiteWorkspaceRoute');if(!select){const label=document.createElement('label');label.textContent='Open in';select=document.createElement('select');select.id='suiteWorkspaceRoute';label.append(select);document.getElementById('suiteDestination').parentElement.after(label)}const old=select.value,choices=target==='workshop'?[['window','Its own window']]:embedded?[['new','New Workscape tab'],...tabs.filter(t=>t.studio===target&&!t.detached).map(t=>[t.id,'Existing tab: '+t.name]),['window','Separate studio window']]:[['window','Separate studio window'],...(available?[['workspace','New tab in Workscape'],...external.filter(t=>t.studio===target).map(t=>['workspace|'+t.session+'|'+t.id,'Existing Workscape tab: '+t.name]),['both','Open both projects in Workscape (copies current project)']]:[])];select.parentElement.hidden=choices.length<2;select.replaceChildren(...choices.map(([value,text])=>new Option(text,value)));if(lastTarget===target&&choices.some(([value])=>value===old))select.value=old;else select.value=embedded?(tabs.find(t=>t.studio===target&&!t.detached)?.id||'new'):'window';lastTarget=target;let hint=document.getElementById('suiteRouteHint');if(!hint){hint=document.createElement('p');hint.id='suiteRouteHint';hint.className='hint';select.parentElement.after(hint)}select.onchange=()=>hint.textContent=select.value==='both'?'Your editable project is copied into a source tab alongside the destination. Its standalone window stays open.':select.value==='window'?'Opens or reuses the destination studio in a separate window.':'The transfer opens inside Workscape. Your receiving project stays unchanged until you bring it in.';select.onchange();}
 chrome.webview.addEventListener('message',e=>{if(e.data.type==='jago-workspace-inventory'){embedded=true;window.JagoWorkspaceConnected=true;tabs=e.data.tabs;update()}if(e.data.type==='jago-workscape-options'){available=e.data.available;external=e.data.tabs||[];if(!embedded)update()}});document.getElementById('suiteDestination').addEventListener('change',update);document.addEventListener('click',e=>{if(e.target.closest('#sendToStudio')){chrome.webview.postMessage({type:'jago-workscape-options'});update()}});})();
 
 
@@ -11288,6 +11381,8 @@ chrome.webview.addEventListener('message',e=>{if(e.data.type==='jago-workspace-i
 
 
 window.JagoWorkspaceShortcut=(key,shift=false)=>{const target=document.activeElement||document.body;if((target.isContentEditable||target.tagName==='TEXTAREA'||target.tagName==='INPUT'&&['text','search','email','url','password'].includes(target.type))){if(key==='z'||key==='y'){document.execCommand(key==='y'||shift?'redo':'undo');return;}if(key==='Delete'){document.execCommand('forwardDelete');return;}}target.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey:key!=='Delete',shiftKey:shift,bubbles:true,cancelable:true}));};
+/* SEND END */
+
 
 (()=>{const s=document.createElement('style');s.textContent=["charcoal","dark","forest","blueprint","sketchbook","paper","plum","candy","light","default","sketch"].map(t=>'html:root[data-jago-theme="'+t+'"]{--hover:var(--soft);--hover-line:var(--line);--label:var(--ink);--selected:var(--soft);--selected-line:var(--accent);--selection:var(--soft);--workspace:var(--bg);--grid-dot:var(--line);--button-ink:var(--bg);--preview:var(--field);--purple:var(--accent);--note-paper:var(--soft);--note-ink:var(--ink);}html:root[data-jago-theme="'+t+'"] .tools{background:var(--panel)!important;color:var(--ink)!important;scrollbar-color:var(--line) var(--panel);}').join('');document.head.append(s);})();
 
@@ -11681,6 +11776,380 @@ const authoringBrushChoices=refreshSavedPresetChoices;refreshSavedPresetChoices=
 let wobbleRefitRequest=0;const wobbleViewResize=new ResizeObserver(()=>{if(Math.abs(zoom-fitScale)<.0001){cancelAnimationFrame(wobbleRefitRequest);wobbleRefitRequest=requestAnimationFrame(()=>{if(!drawing&&!moving)fit();});}});wobbleViewResize.observe($('viewport'));
 
 
+// Source: smart-fill.js
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cameron Jago Lis Illustrates.
+// Fill: closes small gaps in a drawing, runs under the line and can fill the same spot on several frames.
+'use strict';
+const WobbleFill = (() => {
+  // How far every open pixel is from the nearest line, in pixels.
+  function distances(open, w, h) {
+    const d = new Float32Array(w * h), far = 1e6, slant = Math.SQRT2;
+    for (let i = 0; i < d.length; i++) d[i] = open[i] ? far : 0;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!d[i]) continue;
+        if (x) d[i] = Math.min(d[i], d[i - 1] + 1);
+        if (y) {
+          d[i] = Math.min(d[i], d[i - w] + 1);
+          if (x) d[i] = Math.min(d[i], d[i - w - 1] + slant);
+          if (x < w - 1) d[i] = Math.min(d[i], d[i - w + 1] + slant);
+        }
+      }
+    for (let y = h - 1; y >= 0; y--)
+      for (let x = w - 1; x >= 0; x--) {
+        const i = y * w + x;
+        if (!d[i]) continue;
+        if (x < w - 1) d[i] = Math.min(d[i], d[i + 1] + 1);
+        if (y < h - 1) {
+          d[i] = Math.min(d[i], d[i + w] + 1);
+          if (x < w - 1) d[i] = Math.min(d[i], d[i + w + 1] + slant);
+          if (x) d[i] = Math.min(d[i], d[i + w - 1] + slant);
+        }
+      }
+    return d;
+  }
+  // Spreads labels outwards one ring at a time, only across open pixels.
+  function spread(labels, open, w, h, queue, limit = Infinity) {
+    for (let ring = 0; queue.length && ring < limit; ring++) {
+      const next = [];
+      for (const i of queue) {
+        const x = i % w;
+        for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+          if (j >= 0 && j < labels.length && open[j] && !labels[j]) {
+            labels[j] = labels[i];
+            next.push(j);
+          }
+      }
+      queue = next;
+    }
+    return labels;
+  }
+  // open: 1 where paint may go. Returns 1 for each filled pixel.
+  function region(open, w, h, start, gap = 0) {
+    if (!open[start]) return new Uint8Array(w * h);
+    if (gap > 0) {
+      const d = distances(open, w, h), room = gap / 2 + 0.75, wide = d.map((v) => (v > room ? 1 : 0));
+      // From a narrow spot, look for the nearest roomy part of the same shape first.
+      let seed = wide[start] ? start : -1;
+      if (seed < 0) {
+        const seen = new Uint8Array(w * h);
+        let ring = [start];
+        seen[start] = 1;
+        for (let n = 0; ring.length && seed < 0 && n < gap * 2; n++) {
+          const next = [];
+          for (const i of ring) {
+            if (wide[i]) { seed = i; break; }
+            const x = i % w;
+            for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+              if (j >= 0 && j < seen.length && open[j] && !seen[j]) { seen[j] = 1; next.push(j); }
+          }
+          ring = next;
+        }
+      }
+      if (seed >= 0) {
+        const inside = new Int32Array(w * h);
+        inside[seed] = 1;
+        spread(inside, wide, w, h, [seed]);
+        // Everything roomy that the paint could not reach pushes back, so a gap is split down its middle.
+        const queue = [];
+        for (let i = 0; i < inside.length; i++) if (wide[i]) { if (!inside[i]) inside[i] = 2; queue.push(i); }
+        spread(inside, open, w, h, queue);
+        if (inside[start] === 1) return Uint8Array.from(inside, (v) => (v === 1 ? 1 : 0));
+      }
+    }
+    const plain = new Int32Array(w * h);
+    plain[start] = 1;
+    return Uint8Array.from(spread(plain, open, w, h, [start]));
+  }
+  function grow(mask, w, h, by) {
+    if (!by) return mask;
+    const away = distances(Uint8Array.from(mask, (v) => (v ? 0 : 1)), w, h);
+    return Uint8Array.from(away, (v) => (v <= by ? 1 : 0));
+  }
+  return { distances, region, grow };
+})();
+if (typeof module !== 'undefined') module.exports = WobbleFill;
+else {
+  const fillSettings = { gap: 12, under: 2, similar: 13, frames: 'one' };
+
+  const fillOn = async (index, p, inks) => {
+    const layer = activeLayer(),
+      source = fillReference === 'visible' ? renderFrame(index, 0, false) : renderLayer(index, project.activeLayer, 0),
+      w = project.width,
+      h = project.height,
+      pixels = source.getContext('2d').getImageData(0, 0, w, h).data,
+      start = Math.min(h - 1, Math.max(0, Math.floor(p.y))) * w + Math.min(w - 1, Math.max(0, Math.floor(p.x))),
+      target = Array.from(pixels.slice(start * 4, start * 4 + 4)),
+      near = (fillSettings.similar / 100) * 255 + 1,
+      empty = target[3] < 16;
+    if (target.every((v, i) => Math.abs(v - inks[i]) < 2)) return false;
+    const open = new Uint8Array(w * h);
+    for (let i = 0, k = 0; i < open.length; i++, k += 4)
+      open[i] = empty
+        ? pixels[k + 3] < 16 ? 1 : 0
+        : Math.abs(pixels[k] - target[0]) < near && Math.abs(pixels[k + 1] - target[1]) < near && Math.abs(pixels[k + 2] - target[2]) < near && Math.abs(pixels[k + 3] - target[3]) < near ? 1 : 0;
+    // Pixel art keeps its exact edges.
+    const crisp = project.canvasMode === 'pixel' || project.renderStyle === 'pixel',
+      mask = WobbleFill.grow(WobbleFill.region(open, w, h, start, crisp ? 0 : fillSettings.gap), w, h, crisp || layer.alphaLock ? 0 : fillSettings.under),
+      out = new ImageData(w, h);
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let i = 0; i < mask.length; i++)
+      if (mask[i]) {
+        out.data.set(inks, i * 4);
+        const x = i % w, y = (i / w) | 0;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    if (x1 < 0) return false;
+    const patch = makeCanvas(x1 - x0 + 1, y1 - y0 + 1);
+    patch.getContext('2d').putImageData(out, -x0, -y0);
+    const src = patch.toDataURL('image/png');
+    await cacheImage(src);
+    const op = { kind: 'image', src, x: x0, y: y0, w: patch.width, h: patch.height, opacity: 1, alphaLock: !!layer.alphaLock, selection: selection ? copy(selection.points) : undefined };
+    // Paint in an empty area slides under the marks already there, so the line stays whole.
+    if (empty && !layer.alphaLock) op.behind = true;
+    project.frames[index].contents[project.activeLayer].push(op);
+    return true;
+  };
+  let filling = false;
+  floodFill = async function (p) {
+    if (filling) return;
+    filling = true;
+    const inks = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)).concat(Math.round(opacity * 255)),
+      owner = project,
+      list = fillSettings.frames === 'all' ? frameSequence() : fillSettings.frames === 'selected' ? wobbleSelectedIndices() : [project.current];
+    let done = 0;
+    try {
+      for (const i of [...new Set(list)]) {
+        if (project !== owner) return;
+        if (await fillOn(i, p, inks)) done++;
+      }
+      if (done) commit(done > 1 ? 'Filled on ' + done + ' frames' : 'Area filled');
+    } finally {
+      filling = false;
+    }
+  };
+  for (const [id, key] of [['fillGap', 'gap'], ['fillUnder', 'under'], ['fillSimilar', 'similar']]) {
+    const show = () => ($(id + 'Value').textContent = key === 'gap' && !fillSettings.gap ? 'Off' : fillSettings[key] + $(id + 'Value').dataset.after);
+    $(id).value = fillSettings[key];
+    $(id).oninput = (e) => { fillSettings[key] = +e.target.value; show(); };
+    show();
+  }
+  $('fillFrames').onchange = (e) => (fillSettings.frames = e.target.value);
+  window.JagoWobbleFill = { settings: fillSettings, at: (x, y) => floodFill({ x, y }) };
+}
+
+// Source: inbetweens.js
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cameron Jago Lis Illustrates.
+// Draws the frames between two drawings. Every new frame is made of ordinary, editable marks.
+'use strict';
+const WobbleBetween = (() => {
+  const twoPoint = ['line', 'rect', 'ellipse', 'triangle', 'hexagon', 'diamond', 'star', 'heart'];
+  const mix = (a, b, t) => a + (b - a) * t;
+  const eases = {
+    even: (t) => t,
+    in: (t) => t * t,
+    out: (t) => 1 - (1 - t) * (1 - t),
+    both: (t) => t * t * (3 - 2 * t),
+    snap: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+  };
+  const length = (ps) => ps.reduce((n, p, i) => (i ? n + Math.hypot(p.x - ps[i - 1].x, p.y - ps[i - 1].y) : 0), 0);
+  function resample(ps, n) {
+    if (ps.length < 2) return Array.from({ length: n }, () => ({ ...ps[0] }));
+    const at = [0];
+    for (let i = 1; i < ps.length; i++) at.push(at[i - 1] + Math.hypot(ps[i].x - ps[i - 1].x, ps[i].y - ps[i - 1].y));
+    const total = at.at(-1), out = [];
+    if (!total) return Array.from({ length: n }, () => ({ ...ps[0] }));
+    let k = 1;
+    for (let i = 0; i < n; i++) {
+      const d = (total * i) / (n - 1 || 1);
+      while (k < ps.length - 1 && at[k] < d) k++;
+      const span = at[k] - at[k - 1], t = span ? Math.min(1, Math.max(0, (d - at[k - 1]) / span)) : 0, a = ps[k - 1], b = ps[k];
+      out.push({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), p: mix(a.p, b.p, t) });
+    }
+    return out;
+  }
+  const middle = (ps) => ({ x: ps.reduce((n, p) => n + p.x, 0) / ps.length, y: ps.reduce((n, p) => n + p.y, 0) / ps.length });
+  const apart = (a, b) => a.reduce((n, p, i) => n + (p.x - b[i].x) ** 2 + (p.y - b[i].y) ** 2, 0);
+  // The turn and growth that best carries a onto b, so a swinging arm keeps its length on the way.
+  function carry(a, b) {
+    const m = middle(a), n = middle(b);
+    let re = 0, im = 0, size = 0;
+    a.forEach((p, i) => {
+      const ax = p.x - m.x, ay = p.y - m.y, bx = b[i].x - n.x, by = b[i].y - n.y;
+      re += ax * bx + ay * by;
+      im += ax * by - ay * bx;
+      size += ax * ax + ay * ay;
+    });
+    const scale = size > 1e-6 ? Math.hypot(re, im) / size : 1, sizeB = b.reduce((s, p) => s + (p.x - n.x) ** 2 + (p.y - n.y) ** 2, 0);
+    // Trust it only when the two shapes really do match after turning.
+    const fit = size > 1e-6 && sizeB > 1e-6 ? Math.hypot(re, im) / Math.sqrt(size * sizeB) : 0;
+    return fit > 0.75 && scale > 0.05 ? { m, n, angle: Math.atan2(im, re), scale } : { m, n, angle: 0, scale: 1 };
+  }
+  function points(a, b, t) {
+    const n = Math.max(2, Math.min(600, Math.max(a.length, b.length)));
+    if (a.length === 1 && b.length === 1) return [{ x: mix(a[0].x, b[0].x, t), y: mix(a[0].y, b[0].y, t), p: mix(a[0].p, b[0].p, t) }];
+    let from = resample(a, n), to = resample(b, n);
+    const long = Math.max(length(a), length(b)), shut = (ps) => Math.hypot(ps[0].x - ps.at(-1).x, ps[0].y - ps.at(-1).y) < long * 0.08;
+    const centre = (ps) => { const c = middle(ps); return ps.map((p) => ({ x: p.x - c.x, y: p.y - c.y })); };
+    const flat = centre(from);
+    if (long && shut(a) && shut(b) && n > 7) {
+      // Loops may start anywhere and run either way round.
+      let best = Infinity, pick = to;
+      for (const way of [to, [...to].reverse()])
+        for (let s = 0; s < n; s += Math.max(1, Math.floor(n / 48))) {
+          const turned = way.slice(s).concat(way.slice(0, s)), d = apart(flat, centre(turned));
+          if (d < best) { best = d; pick = turned; }
+        }
+      to = pick;
+    } else {
+      const back = [...to].reverse();
+      if (apart(from, back) < apart(from, to) * 0.6) to = back;
+    }
+    const c = carry(from, to), cos = Math.cos(-c.angle) / c.scale, sin = Math.sin(-c.angle) / c.scale,
+      turn = c.angle * t, scale = Math.pow(c.scale, t), cx = mix(c.m.x, c.n.x, t), cy = mix(c.m.y, c.n.y, t), C = Math.cos(turn) * scale, S = Math.sin(turn) * scale;
+    return from.map((p, i) => {
+      const ax = p.x - c.m.x, ay = p.y - c.m.y, dx = to[i].x - c.n.x, dy = to[i].y - c.n.y,
+        x = mix(ax, dx * cos - dy * sin, t), y = mix(ay, dx * sin + dy * cos, t);
+      return { x: cx + x * C - y * S, y: cy + x * S + y * C, p: Math.min(1, Math.max(0, mix(p.p, to[i].p, t))) };
+    });
+  }
+  const hex = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(mix(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const family = (op) => op.kind + ':' + (op.kind === 'stroke' ? op.tool + (op.tool === 'stamp' ? ':' + op.brush?.tip : '') + (op.filled ? ':filled' : '') + (op.composite || '') : op.kind === 'image' ? (op.composite || '') : op.ops.length);
+  function mark(a, b, t) {
+    const out = clone(t < 0.5 ? a : b);
+    if (a.kind === 'image') {
+      for (const k of ['x', 'y', 'w', 'h']) out[k] = mix(a[k], b[k], t);
+      out.opacity = mix(a.opacity ?? 1, b.opacity ?? 1, t);
+      return out;
+    }
+    if (a.kind === 'group') {
+      out.transform = a.transform.map((v, i) => mix(v, b.transform[i], t));
+      if (a.clip?.length === b.clip?.length) out.clip = a.clip.map((p, i) => ({ ...p, x: mix(p.x, b.clip[i].x, t), y: mix(p.y, b.clip[i].y, t) }));
+      out.ops = between(a.ops, b.ops, t);
+      return out;
+    }
+    // One seed, so the wobble of a line runs on through the new frames.
+    out.seed = a.seed;
+    out.color = hex(a.color, b.color, t);
+    out.size = mix(a.size, b.size, t);
+    out.opacity = mix(a.opacity, b.opacity, t);
+    out.points = twoPoint.includes(a.tool)
+      ? [[a.points[0], b.points[0]], [a.points.at(-1), b.points.at(-1)]].map(([p, q]) => ({ x: mix(p.x, q.x, t), y: mix(p.y, q.y, t), p: mix(p.p, q.p, t) }))
+      : points(a.points, b.points, t);
+    return out;
+  }
+  function centre(op) {
+    if (op.kind === 'image') return { x: op.x + op.w / 2, y: op.y + op.h / 2, size: Math.hypot(op.w, op.h) };
+    if (op.kind === 'group') { const c = middle(op.ops.map(centre)), [a, b, d, e, x, y] = op.transform; return { x: a * c.x + d * c.y + x, y: b * c.x + e * c.y + y, size: 1 }; }
+    const c = middle(op.points);
+    return { ...c, size: length(op.points) };
+  }
+  // Which mark becomes which. Marks drawn in the same order pair up; otherwise the nearest alike marks do.
+  function pairs(a, b) {
+    if (a.length === b.length && a.every((op, i) => family(op) === family(b[i]))) return a.map((_, i) => [i, i]);
+    const all = [], A = a.map(centre), B = b.map(centre);
+    a.forEach((op, i) => b.forEach((other, j) => {
+      if (family(op) !== family(other)) return;
+      let cost = Math.hypot(A[i].x - B[j].x, A[i].y - B[j].y) + Math.abs(A[i].size - B[j].size) * 0.5 + Math.abs(i / a.length - j / b.length) * 40;
+      if (op.color !== other.color) cost += 60;
+      all.push([cost, i, j]);
+    }));
+    all.sort((x, y) => x[0] - y[0]);
+    const usedA = new Set(), usedB = new Set(), out = [];
+    for (const [, i, j] of all) if (!usedA.has(i) && !usedB.has(j)) { usedA.add(i); usedB.add(j); out.push([i, j]); }
+    a.forEach((_, i) => usedA.has(i) || out.push([i, -1]));
+    b.forEach((_, j) => usedB.has(j) || out.push([-1, j]));
+    return out;
+  }
+  // Marks without a partner belong to the drawing they came from: the first half or the second.
+  function between(a, b, t) {
+    const list = pairs(a, b), out = [];
+    for (const [i, j] of list) {
+      const op = i < 0 ? (t >= 0.5 ? clone(b[j]) : null) : j < 0 ? (t < 0.5 ? clone(a[i]) : null) : mark(a[i], b[j], t);
+      if (op) out.push([i < 0 ? (j / b.length) * a.length : j < 0 ? i : mix(i, (j / b.length) * a.length, t), op]);
+    }
+    return out.sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  }
+  return { eases, resample, points, mark, pairs, between };
+})();
+if (typeof module !== 'undefined') module.exports = WobbleBetween;
+else {
+  const between = { count: 3, ease: 'both', layers: 'all' };
+  const wobbleBetweenPlan = () => {
+    const from = project.current, last = project.frames.length - 1, to = from < last ? from + 1 : 0;
+    if (from === to) throw Error('Draw a second frame first, then come back to the first one.');
+    if (project.frames.length + between.count > 48) throw Error('A flipbook holds 48 frames. Make ' + Math.max(0, 48 - project.frames.length) + ' or fewer.');
+    const a = project.frames[from], b = project.frames[to], ease = WobbleBetween.eases[between.ease];
+    let matched = 0, alone = 0;
+    const layers = project.layers.filter((l) => (between.layers === 'all' ? !l.locked : l.id === project.activeLayer));
+    if (!layers.length) throw Error('Those layers are locked.');
+    for (const l of layers) for (const [i, j] of WobbleBetween.pairs(a.contents[l.id], b.contents[l.id])) i < 0 || j < 0 ? alone++ : matched++;
+    if (!matched && !alone) throw Error('Both drawings are empty.');
+    const frames = Array.from({ length: between.count }, (_, n) => {
+      const t = ease((n + 1) / (between.count + 1)), contents = copy(a.contents);
+      for (const l of layers) contents[l.id] = WobbleBetween.between(a.contents[l.id], b.contents[l.id], t);
+      return { id: uid(), hold: a.hold, contents };
+    });
+    const candidate = { ...project, frames: [...project.frames.slice(0, from + 1), ...frames, ...project.frames.slice(from + 1)] };
+    validateProject(copy(candidate));
+    return { from, to, frames, matched, alone, candidate };
+  };
+  const dlg = $('betweenDialog');
+  let plan = null, timer = 0, shown = 0;
+  const stop = () => clearInterval(timer);
+  function refreshBetween() {
+    stop();
+    $('betweenCountValue').textContent = between.count;
+    try {
+      plan = wobbleBetweenPlan();
+      const sheets = [plan.from, ...plan.frames.map((_, i) => plan.from + 1 + i)].map((i) => wobbleDocumentPreview(plan.candidate, i));
+      sheets.push(wobbleDocumentPreview(project, plan.to));
+      const box = $('betweenPreview'), out = makeCanvas(sheets[0].width, sheets[0].height), c = out.getContext('2d');
+      const paint = () => { c.clearRect(0, 0, out.width, out.height); c.drawImage(sheets[shown % sheets.length], 0, 0); shown++; };
+      box.replaceChildren(out);
+      paint();
+      timer = setInterval(paint, 1000 / project.fps);
+      $('betweenStatus').textContent = 'Frame ' + (plan.from + 1) + ' to frame ' + (plan.to + 1) + '. ' + plan.matched + (plan.matched === 1 ? ' mark moves' : ' marks move') + (plan.alone ? ', ' + plan.alone + ' without a match swap halfway.' : '.');
+      $('betweenMake').disabled = false;
+    } catch (e) {
+      plan = null;
+      $('betweenPreview').replaceChildren();
+      $('betweenStatus').textContent = e.message;
+      $('betweenMake').disabled = true;
+    }
+    $('betweenMake').textContent = between.count === 1 ? 'Make 1 frame' : 'Make ' + between.count + ' frames';
+  }
+  $('betweenBtn').onclick = () => {
+    if (drawing || moving || exporting) return;
+    pause();
+    clearSelection();
+    shown = 0;
+    dlg.showModal();
+    refreshBetween();
+  };
+  dlg.addEventListener('close', stop);
+  let wait = 0;
+  $('betweenCount').oninput = (e) => { between.count = +e.target.value; $('betweenCountValue').textContent = between.count; clearTimeout(wait); wait = setTimeout(refreshBetween, 120); };
+  $('betweenEase').onchange = (e) => { between.ease = e.target.value; refreshBetween(); };
+  $('betweenLayers').onchange = (e) => { between.layers = e.target.value; refreshBetween(); };
+  $('betweenMake').onclick = () => {
+    if (!plan) return;
+    const { from, frames } = plan;
+    project.frames.splice(from + 1, 0, ...frames);
+    project.current = from + 1;
+    dlg.close();
+    commit(frames.length === 1 ? 'Frame drawn in between' : frames.length + ' frames drawn in between');
+  };
+  window.JagoWobbleBetween = { settings: between, plan: wobbleBetweenPlan };
+}
+
 // Source: motif-shelf.js
 // SPDX-License-Identifier: MIT
 // Personal reusable artwork; ordinary .jago remains the editable standalone original.
@@ -11816,6 +12285,7 @@ const sharingRoute=document.createElement('button');sharingRoute.id='waSharing';
     const panel = e.closest('[data-panel]').dataset.panel;
     if (panel === 'draw' && e.closest('#stampBrushPanel') && tool !== 'stamp') setTool('stamp');
     if (panel === 'draw' && e.closest('#sprayControls') && tool !== 'spray') setTool('spray');
+    if (panel === 'draw' && e.closest('#fillControls') && tool !== 'fill') setTool('fill');
     showPanel(panel);
     if (e.closest('.hidden')) return toast('This setting belongs to another movement, brush or guide. Choose that first.');
     flash(e);

@@ -17,3 +17,7 @@ For the existing Windows regression suite, run the built app with `--self-test` 
 `shell.html` holds every control. Feature scripts fill and wire them; they no longer add their own bars. `shell.js` runs last and handles slider rows, menus, Find and Send. `wobble.css` holds this studio's colours and parts.
 
 `look.css`, `look.js` and `fonts` are copies of the look shared by every studio. Edit them in `Jago-Suite/Suite/Look` and run `sync.cjs` there. Run `node Source/Tests/shell-browser.cjs` and `node Source/Tests/authoring-browser.cjs` after interface changes.
+
+## Fill and in-betweens (1.12)
+
+`smart-fill.js` replaces the basic fill. Its area maths has no page parts, so `fill-between.test.cjs` runs it in Node. A fill in an empty area is an image mark with `behind: true`, drawn under what is already on the layer. `inbetweens.js` pairs marks by drawing order, or by nearness when the order differs, and moves each pair by its best turn and scale. Browser check: `Source/Tests/fill-between-browser.cjs`.

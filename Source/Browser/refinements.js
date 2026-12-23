@@ -102,6 +102,7 @@ function drawSpray(c, op, tick, cell = 1) {
 
 function syncSprayUI() {
   $('sprayControls').classList.toggle('hidden', tool !== 'spray');
+  $('fillControls').classList.toggle('hidden', tool !== 'fill');
   for (const [id, key] of [
     ['sprayDensity', 'density'],
     ['sprayDotSize', 'dotSize'],

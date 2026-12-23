@@ -119,6 +119,7 @@ See the Credits and Notices included with this suite.
         <select id="animationClip" aria-label="Animation section"></select>
         <span id="animationRangeSummary" class="quiet"></span>
         <span class="gap"></span>
+        <button id="betweenBtn" class="btn" title="Draw the frames between this drawing and the next one"><i data-icon="between"></i><span class="word">In-betweens…</span></button>
         <button id="onionBtn" class="btn" aria-pressed="false" title="Onion skin (O)"><i data-icon="onion"></i><span class="word">Onion</span></button>
         <button id="onionSettingsBtn" class="sq" title="Onion skin settings" aria-label="Onion skin settings"><i data-icon="sliders"></i></button>
         <button id="duplicateFrame" class="btn" title="Duplicate this frame (D)"><i data-icon="copy"></i><span class="word">Duplicate</span></button>
@@ -154,6 +155,21 @@ See the Credits and Notices included with this suite.
             <label class="check"><input id="pressure" type="checkbox" checked="">Pen pressure</label>
           </div></div>
           <div id="regularSmoothingSlot"><div id="sharedSmoothing"><label class="slide">Smoothing<input id="smoothing" type="range" min="0" max="90" value="45"><output id="smoothingValue" data-own="">45%</output></label></div></div>
+          <div id="fillControls" class="hidden">
+            <h3>Fill</h3>
+            <label class="slide">Close gaps<input id="fillGap" type="range" min="0" max="60" value="12"><output id="fillGapValue" data-own="" data-after=" px"></output></label>
+            <label class="slide">Run under the line<input id="fillUnder" type="range" min="0" max="12" value="2"><output id="fillUnderValue" data-own="" data-after=" px"></output></label>
+            <label class="slide">Similar colours<input id="fillSimilar" type="range" min="0" max="60" value="13"><output id="fillSimilarValue" data-own="" data-after="%"></output></label>
+            <label>Stops at<select id="fillReference">
+                <option value="layer">Lines on this layer</option>
+                <option value="visible">All visible artwork</option>
+              </select></label>
+            <label>Fill<select id="fillFrames">
+                <option value="one">This frame</option>
+                <option value="selected">Selected frames</option>
+                <option value="all">Every frame</option>
+              </select></label>
+          </div>
           <label id="shapeFillRow" class="check hidden"><input id="shapeFill" type="checkbox">Filled shape</label>
           <div id="sprayControls" class="hidden">
             <h3>Spray</h3>
@@ -362,10 +378,6 @@ See the Credits and Notices included with this suite.
               <option value="">No clipping</option>
             </select></label>
           <label class="check"><input id="followMotion" type="checkbox" checked="">Move with that layer</label>
-          <label>Fill stops at<select id="fillReference">
-              <option value="layer">Active layer</option>
-              <option value="visible">All visible artwork</option>
-            </select></label>
         </details>
       </section>
 
@@ -512,6 +524,25 @@ See the Credits and Notices included with this suite.
     <div id="toast" class="toast" role="status"></div>
     <input id="fileInput" type="file" accept=".jago,.json" hidden="">
     <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden="">
+    <dialog id="betweenDialog" class="fields">
+      <h2>In-betweens</h2>
+      <p>Draws the frames between this drawing and the next. Best when both have the same marks, drawn in the same order: duplicate a frame, then move or redraw parts of it. Colour them afterwards with Fill set to Every frame.</p>
+      <div id="betweenPreview" class="between-preview"></div>
+      <p id="betweenStatus" class="help" role="status"></p>
+      <label class="slide">New frames<input id="betweenCount" type="range" min="1" max="12" value="3"><output id="betweenCountValue" data-own="">3</output></label>
+      <label>Movement<select id="betweenEase">
+          <option value="both">Eases in and out</option>
+          <option value="even">Even</option>
+          <option value="in">Starts slowly</option>
+          <option value="out">Ends slowly</option>
+          <option value="snap">Quick through the middle</option>
+        </select></label>
+      <label>Layers<select id="betweenLayers">
+          <option value="all">Every unlocked layer</option>
+          <option value="active">This layer only</option>
+        </select></label>
+      <div class="acts"><button id="betweenMake" class="primary">Make 3 frames</button><button data-close="">Cancel</button></div>
+    </dialog>
     <dialog id="onionDialog" class="fields">
       <h2>Onion skin</h2>
       <p>

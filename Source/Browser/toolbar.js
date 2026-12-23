@@ -30,6 +30,7 @@ const icons = {
   wiggle: 'M2 16C5 1 10 2 8 14s8 13 7-1 8-9 7 1',
   play: 'M8 4l12 8-12 8z',
   pause: 'M8 5v14 M16 5v14',
+  between: 'M4 5v14 M20 5v14 M9 8v8 M12 7v10 M15 8v8',
   onion: 'M15 6a7 7 0 1 1-10 10 M21 8a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
   copy: 'M8 8h13v13H8z M4 16H2V2h14v2',
   trash: 'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',

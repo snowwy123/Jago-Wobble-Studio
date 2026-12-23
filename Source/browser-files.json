@@ -31,6 +31,8 @@
   "animation-workshop.js",
   "refresher.js",
   "authoring-workflows.js",
+  "smart-fill.js",
+  "inbetweens.js",
   "motif-shelf.js",
   "authoring-studies.js",
   "shell.js"

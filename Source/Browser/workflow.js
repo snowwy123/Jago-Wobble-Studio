@@ -273,6 +273,7 @@ validateProject = function (v) {
         }
         if (op.alphaLock !== undefined && typeof op.alphaLock !== 'boolean')
           throw Error('Invalid alpha lock');
+        if (op.behind !== undefined && typeof op.behind !== 'boolean') throw Error('Invalid fill order');
         if (op.composite !== undefined && op.composite !== 'erase')
           throw Error('Invalid image operation');
         if (op.selection) {
