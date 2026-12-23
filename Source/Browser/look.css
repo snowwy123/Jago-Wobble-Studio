@@ -121,7 +121,7 @@ input[type=checkbox]:not(.tag input){appearance:none;flex:none;width:20px;height
 input[type=checkbox]:not(.tag input):checked{background:var(--j-on);border-color:var(--j-on)}
 input[type=checkbox]:not(.tag input):checked::after{content:"";width:5px;height:10px;border:solid var(--j-onText);border-width:0 2.5px 2.5px 0;rotate:45deg;translate:0 -1px}
 input[type=color]{appearance:none;border:0;padding:0;background:none;cursor:pointer;width:48px;height:26px;margin-left:auto}
-input[type=color]::-webkit-color-swatch{border:1px solid #0003;border-radius:7px}
+input[type=color]::-webkit-color-swatch{border:1px solid color-mix(in srgb,var(--j-text) 28%,transparent);border-radius:7px}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 .fields label.tall:not(.chip,.tag){flex-direction:column;align-items:stretch;padding:8px 12px;gap:4px;white-space:normal}
 textarea{width:100%;min-height:72px;resize:vertical;border:0;background:none;padding:0}.fields label>textarea{outline:0}
@@ -233,3 +233,6 @@ kbd{font:600 13px var(--j-face);background:var(--j-well);border-radius:6px;paddi
  .word{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* The Send window sets its tick boxes inline; keep them whole. */
+label.suite-check:not(#x){display:flex;align-items:center;gap:10px}
+label.suite-check:not(#x)>input[type=checkbox]{display:inline-grid;flex:none;width:20px;height:20px}
