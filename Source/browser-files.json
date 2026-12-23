@@ -32,5 +32,6 @@
   "refresher.js",
   "authoring-workflows.js",
   "motif-shelf.js",
-  "authoring-studies.js"
+  "authoring-studies.js",
+  "shell.js"
 ]

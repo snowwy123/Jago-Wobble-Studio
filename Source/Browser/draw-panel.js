@@ -9,14 +9,11 @@ function syncDrawPanel() {
   const stamp = tool === 'stamp';
   $('regularBrushPanel').classList.toggle('hidden', stamp);
   $('stampBrushPanel').classList.toggle('hidden', !stamp);
-  $('useStamp').classList.toggle('active', stamp);
-  $('useStamp').setAttribute('aria-pressed', String(stamp));
   // Move the actual controls, preserving handlers, values and keyboard access.
   if (drawLayoutStamp !== stamp) {
     $(stamp ? 'stampBasicSlot' : 'regularBasicSlot').append($('sharedBrushBasics'));
     $(stamp ? 'stampSmoothingSlot' : 'regularSmoothingSlot').append($('sharedSmoothing'));
     drawLayoutStamp = stamp;
-    if (stamp) $('stampDetails').open = true;
   }
   $('sharedSmoothing').classList.toggle(
     'hidden',
@@ -52,7 +49,7 @@ function saveStampAsNewPreset() {
   }
   if (studioLibrary.brushes.length >= 30) {
     $('saveStampAsError').textContent =
-      'Your library has 30 brush presets. Export a backup and remove one in Stamp presets before saving another.';
+      'Your library has 30 brush presets. Export a backup and remove one in Presets before saving another.';
     return;
   }
   const before = studioLibrary.brushes.length,
@@ -75,7 +72,7 @@ setTool = function (id) {
   if (uiReady) {
     syncDrawPanel();
     if (['pen', 'pencil', 'marker', 'spray', 'stamp'].includes(id)) showPanel('draw');
-    if ((previous === 'stamp') !== (id === 'stamp')) $('inspector').scrollTop = 0;
+    if ((previous === 'stamp') !== (id === 'stamp')) $('panel').scrollTop = 0;
   }
 };
 const panelSyncBrush = syncBrushUI;

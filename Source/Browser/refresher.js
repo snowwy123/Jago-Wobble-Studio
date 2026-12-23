@@ -61,11 +61,10 @@ renderFrames=function(){
       selectFrame(i);
     };
   });
-  if($('wobbleBatchSummary'))$('wobbleBatchSummary').textContent=selected.size+' selected';
+  if($('wobbleBatchSummary'))$('wobbleBatchSummary').textContent=selected.size>1?selected.size+' frames':'Frames';
 };
 const batchBar=document.createElement('div');batchBar.className='wobble-clip-bar wobble-batch-bar';
-batchBar.innerHTML='<strong id="wobbleBatchSummary">1 selected</strong><span class="muted">Shift-click a range · Ctrl-click to select</span><button data-batch="all">Select all</button><button data-batch="clear">Clear</button><label>Hold <input id="wobbleBatchHold" type="number" min="1" max="24" value="1" aria-label="Selected frame hold in beats"></label><button data-batch="hold">Set hold</button><button data-batch="duplicate">Duplicate</button><button data-batch="reverse">Reverse order</button><button data-batch="left" aria-label="Move selected frames left">←</button><button data-batch="right" aria-label="Move selected frames right">→</button><button data-batch="delete">Delete selected…</button>';
-$('frames').before(batchBar);
+batchBar.innerHTML='<button data-batch="all">Select all</button><button data-batch="clear">Clear</button><label>Hold <input id="wobbleBatchHold" type="number" min="1" max="24" value="1" aria-label="Selected frame hold in beats"></label><button data-batch="hold">Set hold</button><button data-batch="duplicate">Duplicate</button><button data-batch="reverse">Reverse order</button><button data-batch="left" aria-label="Move selected frames left">←</button><button data-batch="right" aria-label="Move selected frames right">→</button><button data-batch="delete">Delete selected…</button>';
 batchBar.onclick=e=>{
   const action=e.target.closest('[data-batch]')?.dataset.batch;if(!action)return;
   if(action==='all'){wobbleSelectedIndices();wobbleFrameSelection=new Set(project.frames.map(f=>f.id));renderFrames();return;}
@@ -133,12 +132,7 @@ function wobbleExploreMotion(){
   dialog.querySelector('[data-action=surprise]').onclick=()=>{dialog.querySelector('[data-field=seed]').value=crypto.randomUUID().slice(0,12);generate();};
   dialog.showModal();generate();
 }
-const quickBar=document.createElement('div');quickBar.className='wobble-clip-bar wobble-quick-bar';
-for(const [label,action]of [['Explore motion…',wobbleExploreMotion],['Brushes & motions…',showLibrary]]){
-  const b=document.createElement('button');b.textContent=label;b.onclick=action;quickBar.append(b);
-}
-$('viewport').before(quickBar);
-const refreshStyle=document.createElement('style');refreshStyle.textContent='.wobble-batch-bar{border-top:1px solid var(--line,#b7aa90);font-size:12px;gap:6px}.wobble-batch-bar input{width:54px}.frame-card.batch-selected{outline:2px solid var(--accent,#997337);outline-offset:-3px}.wobble-directions{width:min(800px,94vw);max-height:88vh;overflow:auto;padding:22px;background:var(--panel,#fcf6e7);color:var(--text,#253335)}.wobble-directions .close{float:right}.direction-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0}.direction-controls label{display:flex;gap:6px;align-items:center}.direction-controls input:not([type=checkbox]){width:150px}.direction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.direction-grid section{display:flex;flex-wrap:wrap;gap:8px;border:1px solid var(--line,#b7aa90);padding:12px}.direction-grid canvas{width:100%;object-fit:contain;background:repeating-conic-gradient(#8882 0 25%,transparent 0 50%) 0/16px 16px}.direction-grid strong{width:100%;font-size:13px}@media(max-width:540px){.direction-grid{grid-template-columns:1fr}.wobble-batch-bar .muted{width:100%}}';document.head.append(refreshStyle);
+
 renderFrames();
 window.JagoWobbleRefresh={selected:wobbleSelectedIndices,batch:wobbleBatchFrames,direction:wobbleDirection,explore:wobbleExploreMotion};
 
@@ -151,13 +145,10 @@ const batchActions=document.createElement('div');batchActions.className='wobble-
 for(const node of [...batchBar.children])if(node.matches('label,[data-batch]'))batchActions.append(node);
 batchDialog.append(batchTitle,batchHelp,batchActions,batchClose);document.body.append(batchDialog);
 batchActions.onclick=batchBar.onclick;
-const editSelected=document.createElement('button');editSelected.textContent='Edit selected…';editSelected.onclick=()=>{if(!drawing&&!exporting)batchDialog.showModal();};
-batchBar.append(editSelected);
-// Restore a direct multi-selection route; actions remain in a compact dialog.
-const allFrames=document.createElement('button');allFrames.textContent='Select all';allFrames.onclick=()=>{wobbleSelectedIndices();wobbleFrameSelection=new Set(project.frames.map(f=>f.id));renderFrames();};batchBar.append(allFrames);
-const focusCanvas=document.createElement('button');focusCanvas.textContent='Focus canvas';focusCanvas.setAttribute('aria-pressed','false');
-focusCanvas.onclick=()=>{const focused=document.body.classList.toggle('wobble-focus');focusCanvas.textContent=focused?'Show timeline & settings':'Focus canvas';focusCanvas.setAttribute('aria-pressed',String(focused));requestAnimationFrame(fit);};quickBar.append(focusCanvas);
-const polish=document.createElement('style');polish.textContent='.app{grid-template-rows:minmax(170px,1fr) 230px}.timeline{overflow:auto}.wobble-quick-bar{padding:4px 12px;gap:6px;flex:none}.wobble-quick-bar button{font-size:12px;min-height:30px}.wobble-batch-bar{padding:2px 0}.wobble-batch-dialog{width:min(600px,92vw);max-height:85vh;overflow:auto;background:var(--panel);color:var(--text);padding:24px}.wobble-batch-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0}.wobble-batch-actions input{width:60px}.wobble-focus .timeline,.wobble-focus #inspector{display:none}.wobble-focus .app{grid-template-rows:minmax(170px,1fr);grid-template-columns:64px minmax(200px,1fr)}.wobble-focus .tools{grid-row:1}.direction-grid canvas{height:150px}.wobble-directions select,.wobble-directions input{background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px}@media(max-width:650px){.wobble-batch-bar .muted{display:none}.wobble-quick-bar{flex-wrap:nowrap;overflow-x:auto}.wobble-quick-bar button{flex:none}.app{grid-template-rows:minmax(170px,1fr) 230px}}';document.head.append(polish);
+$('editSelected').onclick=()=>{if(!drawing&&!exporting)batchDialog.showModal();};
+$('selectAllFrames').onclick=()=>{wobbleSelectedIndices();wobbleFrameSelection=new Set(project.frames.map(f=>f.id));renderFrames();};
+$('surprise').onclick=wobbleExploreMotion;
+
 
 // Synchronise controls on layer/document restoration, not on every slider input.
 let wobbleMotionOwner=null,wobbleMotionLayer=null,wobbleStoredMotion=null;
@@ -171,10 +162,8 @@ syncStudioUI=function(){
   wobbleMotionOwner=project;wobbleMotionLayer=layer.id;wobbleStoredMotion=stored;
   refreshSyncStudio();
 };
-const scopeSummary=document.createElement('p');scopeSummary.className='muted';scopeSummary.id='wobbleMotionScopeSummary';
-$('motionScope').parentElement.after(scopeSummary);
 const refreshSyncMotion=syncMotionUI;
-syncMotionUI=function(){refreshSyncMotion();const l=activeLayer();scopeSummary.textContent=(motionScope==='layer'?'Editing layer “'+l.name+'”':'Preparing motion for new marks')+(l.clipTo&&l.followMotion!==false?' · Currently follows its base layer. Apply to layer gives it its own motion.':'');};
+syncMotionUI=function(){refreshSyncMotion();const l=activeLayer();$('wobbleMotionScopeSummary').textContent=(motionScope==='layer'?'Editing layer “'+l.name+'”':'Preparing motion for new marks')+(l.clipTo&&l.followMotion!==false?' · Currently follows its base layer. Apply to layer gives it its own motion.':'');};
 const clipSelected=document.createElement('button');clipSelected.textContent='Make clip from selection…';clipSelected.onclick=()=>{
   const indices=wobbleSelectedIndices();
   if(indices.at(-1)-indices[0]+1!==indices.length)return toast('Select a continuous frame range to make a clip.');
@@ -189,5 +178,4 @@ const clipSelected=document.createElement('button');clipSelected.textContent='Ma
     const clip={id:uid(),name:name.slice(0,80),startId:project.frames[s].id,endId:project.frames[e].id};project.animationClips.push(clip);project.activeClip=clip.id;project.current=s;commit('Clip created from selected frames');const d=button.closest('dialog');d.close();d.remove();
   };
 };batchActions.append(clipSelected);
-const headerSizing=new ResizeObserver(()=>{document.documentElement.style.setProperty('--wobble-header-height',Math.ceil(document.querySelector('header.top').getBoundingClientRect().height)+'px');window.scrollTo(0,0);});headerSizing.observe(document.querySelector('header.top'));
-const fitLayout=document.createElement('style');fitLayout.textContent='.app{height:calc(100dvh - var(--wobble-header-height,80px))}.timeline{display:flex;flex-direction:column;min-height:0}.timeline-header,.timeline>.wobble-clip-bar{flex:none}.timeline .frames{min-height:70px;flex:1;align-items:flex-start}.wobble-focus .workspace{min-height:0}';document.head.append(fitLayout);
+

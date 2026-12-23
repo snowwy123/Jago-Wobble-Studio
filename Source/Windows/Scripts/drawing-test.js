@@ -6,7 +6,7 @@
     const stage = (m) => chrome.webview.postMessage('test-stage:' + m);
     stage('start');
     assert(
-      document.querySelectorAll('[data-tool]').length === 28 &&
+      document.querySelectorAll('#toolBar [data-tool]').length === 16 &&
         document.querySelector('[data-tool="polygon"]'),
       'toolbar loaded'
     );
@@ -16,7 +16,7 @@
       'independent quick picker'
     );
     showPanel('motion');
-    const colourPanel = $('tab-motion').getAttribute('aria-selected');
+    const colourPanel = $('tab-motion').getAttribute('aria-current');
     $('toolColor').value = '#ef6461';
     $('toolColor').dispatchEvent(new Event('input', { bubbles: true }));
     assert(
@@ -24,7 +24,7 @@
       'quick colour synchronisation'
     );
     assert(
-      $('tab-motion').getAttribute('aria-selected') === colourPanel,
+      $('tab-motion').getAttribute('aria-current') === colourPanel,
       'quick picker preserves panel'
     );
     setColour('#55c4ed');

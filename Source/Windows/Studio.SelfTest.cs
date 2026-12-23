@@ -48,13 +48,13 @@ internal sealed partial class StudioWindow
                     throw new Exception("Preset test: " + presetStatus);
                 using (var preview = File.Create(Path.Combine(Program.TestRoot, "preset-motion.png")))
                     await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, preview);
-                await browser.CoreWebView2.ExecuteScriptAsync("showPanel('draw');$('stampDetails').open=true;$('inspector').scrollTop=0");
+                await browser.CoreWebView2.ExecuteScriptAsync("showPanel('draw');$('stampDetails').open=true;$('panel').scrollTop=0");
                 using (var preview = File.Create(Path.Combine(Program.TestRoot, "preset-brush.png")))
                     await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, preview);
                 await browser.CoreWebView2.ExecuteScriptAsync("$('stampVariationSettings').scrollIntoView({block:'start'})");
                 using (var preview = File.Create(Path.Combine(Program.TestRoot, "stamp-controls.png")))
                     await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, preview);
-                await browser.CoreWebView2.ExecuteScriptAsync("setTool('pen');$('inspector').scrollTop=0");
+                await browser.CoreWebView2.ExecuteScriptAsync("setTool('pen');$('panel').scrollTop=0");
                 using (var preview = File.Create(Path.Combine(Program.TestRoot, "regular-controls.png")))
                     await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, preview);
                 await browser.CoreWebView2.ExecuteScriptAsync("showLibrary()");

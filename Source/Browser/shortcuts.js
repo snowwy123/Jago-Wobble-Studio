@@ -44,6 +44,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'd') addFrame(true);
   else if (k === 'x') setColour(previousColour);
   else if (k === '0') fit();
+  else if (k === '\\') $('focusCanvas').click();
   else if (k === 'arrowleft') {
     e.preventDefault();
     selectFrame(project.current - 1);

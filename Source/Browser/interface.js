@@ -47,7 +47,7 @@ function showPanel(panel) {
     .forEach((e) => e.classList.toggle('panel-hidden', e.dataset.panel !== panel));
   document
     .querySelectorAll('[data-panel-tab]')
-    .forEach((e) => e.setAttribute('aria-selected', String(e.dataset.panelTab === panel)));
+    .forEach((e) => e.setAttribute('aria-current', String(e.dataset.panelTab === panel)));
 }
 
 function setRange(id, value) {
@@ -76,10 +76,7 @@ function syncMotionUI() {
   $('mPath').value = motionDraft.path;
   $('mSpeed').min = motionDraft.loop ? '1' : '.1';
   $('mSpeed').step = motionDraft.loop ? '1' : '.1';
-  $('mSpeed').previousElementSibling?.firstChild &&
-    ($('mSpeed').previousElementSibling.firstChild.textContent = motionDraft.loop
-      ? 'Cycles per loop'
-      : 'Cycles per second');
+  $('mSpeed').previousSibling.data = motionDraft.loop ? 'Cycles per loop' : 'Cycles per second';
   $('motionPreviewToggle').checked = motionPreview;
   setRange('motionLoopSeconds', project.motionLoopSeconds || 3);
   $('pauseMotion').textContent = motionPaused ? 'Resume live motion' : 'Pause live motion';
@@ -371,7 +368,7 @@ function resetStampDefaults() {
 }
 
 function setAppTheme(theme) {
-  theme = ['sketchbook', 'charcoal', 'paper', 'plum', 'candy'].includes(theme)
+  theme = ['sketchbook', 'charcoal', 'paper', 'plum', 'candy', 'forest', 'blueprint'].includes(theme)
     ? theme
     : 'sketchbook';
   document.documentElement.dataset.theme = theme;
@@ -530,7 +527,6 @@ function initialiseStudio() {
     animateStroke = e.target.checked;
     $('drawAnimate').checked = animateStroke;
   };
-  $('closeInspector').onclick = () => $('inspector').classList.remove('open');
   try {
     studioLibrary = validateLibrary({
       format: 'jago-presets',
@@ -653,7 +649,6 @@ function initialiseStudio() {
     };
   $('brushPackHelp').onclick = () => $('brushPackDialog').showModal();
   $('duplicateLayer').onclick = duplicateActiveLayer;
-  $('useStamp').onclick = () => setTool('stamp');
   $('importTip').onclick = () => $('tipInput').click();
   $('tipInput').onchange = async (e) => {
     const file = e.target.files[0];

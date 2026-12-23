@@ -14,7 +14,7 @@ function resizeBuffers() {
 
 function fit() {
   const v = $('viewport');
-  fitScale = Math.min((v.clientWidth - 64) / project.width, (v.clientHeight - 55) / project.height);
+  fitScale = Math.min((v.clientWidth - 48) / project.width, (v.clientHeight - Math.min(136, v.clientHeight * 0.36)) / project.height);
   fitScale = Math.max(0.05, fitScale);
   zoom = fitScale;
   pan = { x: 0, y: 0 };

@@ -105,7 +105,16 @@ $('redoBtn').onclick = redo;
 $('fitBtn').onclick = fit;
 $('zoomIn').onclick = () => zoomAt(1.2);
 $('zoomOut').onclick = () => zoomAt(1 / 1.2);
-$('propsBtn').onclick = () => $('inspector').classList.toggle('open');
+$('actualBtn').onclick = () => {
+  zoom = 1;
+  pan = { x: 0, y: 0 };
+  applyView();
+};
+$('focusCanvas').onclick = () => {
+  const alone = document.body.classList.toggle('alone');
+  $('focusCanvas').setAttribute('aria-pressed', String(alone));
+  requestAnimationFrame(fit);
+};
 $('projectName').onchange = (e) => {
   project.name = e.target.value.trim() || 'Untitled loop';
   commit();

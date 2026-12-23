@@ -64,19 +64,16 @@ function wobbleAnimationWorkshop(){
   $('removeAnimationClip').onclick=()=>{project.animationClips=project.animationClips.filter(c=>c.id!==project.activeClip);project.activeClip=null;commit('Animation clip removed');syncWobbleClips();close()};
   dlg.showModal();
 }
-const workshopButton=document.createElement('button');workshopButton.id='animationWorkshop';workshopButton.textContent='Timing & clips…';workshopButton.onclick=wobbleAnimationWorkshop;
-const clipSelect=document.createElement('select');clipSelect.id='animationClip';clipSelect.setAttribute('aria-label','Animation section');clipSelect.onchange=()=>wobbleChooseClip(clipSelect.value);
-const rangeSummary=document.createElement('span');rangeSummary.id='animationRangeSummary';rangeSummary.className='muted';
-$('frames').before(Object.assign(document.createElement('div'),{className:'wobble-clip-bar'}));document.querySelector('.wobble-clip-bar').append(workshopButton,clipSelect,rangeSummary);
+$('animationWorkshop').onclick=wobbleAnimationWorkshop;
+$('animationClip').onchange=e=>wobbleChooseClip(e.target.value);
 const updateBeforeClips=updateUI;updateUI=function(){updateBeforeClips();syncWobbleClips()};
 frameTimingWorkshop=wobbleAnimationWorkshop;
-const clipCSS=document.createElement('style');clipCSS.textContent='.wobble-clip-bar{display:flex;align-items:center;gap:10px;padding:5px 16px;flex-wrap:wrap}.wobble-clip-bar select{max-width:220px}.wobble-animation-workshop{max-width:720px;width:90vw}.wobble-animation-workshop .close{float:right}.wobble-hold-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;max-height:30vh;overflow:auto}.wobble-hold-list input{width:80px}.wobble-animation-workshop .row{flex-wrap:wrap}.wobble-animation-workshop input{max-width:200px}.wobble-animation-workshop label{display:flex;flex-direction:column;gap:6px}.wobble-animation-workshop .row{display:flex;align-items:end;gap:14px;margin:14px 0}.wobble-animation-workshop h3{margin-top:24px}.wobble-hold-list{padding:4px 0 12px}.wobble-animation-workshop .close{min-width:36px}';document.head.append(clipCSS);
+
 syncWobbleClips();
 window.JagoWobbleAnimation={range:wobbleClipRange,open:wobbleAnimationWorkshop,choose:wobbleChooseClip};
 
-const actualSize=document.createElement('button');actualSize.textContent='1:1';actualSize.title='View actual canvas pixels';actualSize.onclick=()=>{zoom=1;pan={x:0,y:0};applyView()};$('fitBtn').after(actualSize);
 const clipRenderFrames=renderFrames;renderFrames=function(){clipRenderFrames();const {start,end}=wobbleClipRange();[...$('frames').children].forEach((e,i)=>{if(i<project.frames.length){e.classList.toggle('outside-clip',i<start||i>end);e.title+=(i<start||i>end)?' · outside selected clip':''}})};
-const rangeStyle=document.createElement('style');rangeStyle.textContent='.frame-card.outside-clip{opacity:.45}.frame-card.outside-clip:hover,.frame-card.outside-clip.active{opacity:1}';document.head.append(rangeStyle);
+
 
 const onionWholeFrame=drawOnion;
 drawOnion=function(fi,tint,alpha=.2){

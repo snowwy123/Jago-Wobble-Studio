@@ -41,7 +41,7 @@ const icons = {
   image: 'M3 3h18v18H3z M3 17l6-7 5 5 3-3 4 5 M17 7h.01'
 };
 const icon = (n) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[n] || icons.pen}"/></svg>`;
+  `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[n] || icons.pen}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach((e) => (e.outerHTML = icon(e.dataset.icon)));
 icons.hexagon = 'M7 3h10l5 9-5 9H7l-5-9z';
 icons.move = 'M12 2v20 M2 12h20 M8 6l4-4 4 4 M8 18l4 4 4-4 M6 8l-4 4 4 4 M18 8l4 4-4 4';
@@ -90,13 +90,6 @@ $('toolBar').innerHTML =
     )
     .join('') +
   '<hr><input id="toolColor" class="tool-color" type="color" value="#252338" title="Choose colour" aria-label="Choose colour">';
-$('brushes').innerHTML = toolDefs
-  .slice(0, 4)
-  .map(
-    ([id, name]) =>
-      `<button data-tool="${id}" title="${name}" aria-label="${name}" aria-pressed="${id === 'pen'}">${icon(id)}</button>`
-  )
-  .join('');
 $('shapeGrid').innerHTML = toolDefs
   .filter((t) => closedShapes.includes(t[0]))
   .map(

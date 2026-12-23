@@ -21,9 +21,9 @@ internal sealed partial class StudioWindow
         File.WriteAllText(Path.Combine(Program.TestRoot, "release-test.json"), releaseStatus);
         if (!releaseStatus.StartsWith("\"PASS:")) throw new Exception(releaseStatus);
 
-        await core.ExecuteScriptAsync("window.designPrevious=snapshot();setTool('pen');brushSize=8;syncBrushUI();setAppTheme('sketchbook');makeStudy('shading');resizeBuffers();invalidate();resetHistory();updateUI();fit();showPanel('layers');$('inspector').scrollTop=0;paintCanvas()");
+        await core.ExecuteScriptAsync("window.designPrevious=snapshot();setTool('pen');brushSize=8;syncBrushUI();setAppTheme('sketchbook');makeStudy('shading');resizeBuffers();invalidate();resetHistory();updateUI();fit();showPanel('layers');$('panel').scrollTop=0;paintCanvas()");
         await DesignScreenshot("sketchbook-shading.png");
-        await core.ExecuteScriptAsync("makeStudy('motion');resizeBuffers();invalidate();resetHistory();updateUI();fit();showPanel('motion');$('inspector').scrollTop=0;paintCanvas()");
+        await core.ExecuteScriptAsync("makeStudy('motion');resizeBuffers();invalidate();resetHistory();updateUI();fit();showPanel('motion');$('panel').scrollTop=0;paintCanvas()");
         await DesignScreenshot("sketchbook-motion.png");
         await core.ExecuteScriptAsync("$('newBtn').click();$('newStyle').value='pixel';$('newStyle').dispatchEvent(new Event('change'));$('newPixelSize').value='8'");
         await DesignScreenshot("new-pixels.png");
@@ -37,18 +37,18 @@ internal sealed partial class StudioWindow
         {
             string metrics = "{\"width\":" + size[0] + ",\"height\":" + size[1] + ",\"deviceScaleFactor\":1,\"mobile\":false}";
             await core.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride", metrics);
-            await core.ExecuteScriptAsync("project=fresh();resizeBuffers();invalidate();updateUI();fit();setTool('pen');showPanel('draw');$('inspector').scrollTop=0;paintCanvas()");
+            await core.ExecuteScriptAsync("project=fresh();resizeBuffers();invalidate();updateUI();fit();setTool('pen');showPanel('draw');$('panel').scrollTop=0;paintCanvas()");
             await DesignScreenshot("sketchbook-" + size[0] + ".png");
             string layout = await core.ExecuteScriptAsync("JSON.stringify({width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,canvas:$('viewport').getBoundingClientRect().width,theme:document.documentElement.dataset.theme})");
             File.WriteAllText(Path.Combine(Program.TestRoot, "layout-" + size[0] + ".json"), layout);
             if (size[0] < 760)
             {
-                await core.ExecuteScriptAsync("$('inspector').classList.add('open');$('inspector').scrollTop=0");
+                await core.ExecuteScriptAsync("$('panel').scrollTop=0");
                 await DesignScreenshot("sketchbook-mobile-controls.png");
                 await core.ExecuteScriptAsync("$('toolColor').click()");
                 await DesignScreenshot("colour-wheel-mobile.png");
                 await core.ExecuteScriptAsync("$('colourDialog').close()");
-                await core.ExecuteScriptAsync("$('inspector').classList.remove('open')");
+                await core.ExecuteScriptAsync("");
             }
         }
 

@@ -27,7 +27,6 @@ function buildBrowser() {
 
   const logo = fs.readFileSync(path.join(__dirname, 'Brand/logo.svg'), 'utf8').trim();
   let html = readSource('shell.html');
-  html = fillSlot(html, '<!-- STUDIO_LOGO -->', logo);
   html = fillSlot(
     html,
     '<!-- STUDIO_FAVICON -->',
@@ -35,13 +34,21 @@ function buildBrowser() {
       encodeURIComponent(logo) +
       '">'
   );
-  html = fillSlot(html, '/* JAGO_LAYOUT */', readSource('layout.css'));
-  html = fillSlot(html, '/* JAGO_STYLES */', readSource('studio.css'));
-  html = fillSlot(html, '/* JAGO_SKETCHBOOK */', readSource('sketchbook.css'));
+  // The interface fonts travel inside the page so it looks the same offline.
+  const look = readSource('look.css').replace(
+    /url\((fonts\/[^)]+)\)/g,
+    (_, font) =>
+      'url(data:font/' +
+      path.extname(font).slice(1) +
+      ';base64,' +
+      fs.readFileSync(path.join(browserDir, font)).toString('base64') +
+      ')'
+  );
+  html = fillSlot(html, '/* JAGO_STYLES */', look + '\n' + readSource('wobble.css'));
   html = fillSlot(
     html,
     '<!-- JAGO_TOOLBAR -->',
-    '<script>\n' + readSource('toolbar.js') + '\n</script>'
+    '<script>\n' + readSource('look.js') + '\n' + readSource('toolbar.js') + '\n</script>'
   );
 
   // Keep one app script: the feature files share state and extend earlier functions.

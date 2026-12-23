@@ -50,7 +50,7 @@ const pack=process.argv[2];if(!pack)throw Error('Pass the extracted Odd Little M
  assert.deepEqual(await page.evaluate(()=>wobbleSelectedIndices()),[0,1,2]);
  await page.evaluate(()=>wobbleBatchFrames('hold',3));
  assert.deepEqual(await page.evaluate(()=>project.frames.map(f=>f.hold)),[3,3,3,1,1]);
- await page.getByRole('button',{name:'Edit selected…',exact:true}).click();
+ await page.locator('#framesBtn').click();await page.locator('#editSelected').click();
  await page.getByRole('button',{name:'Make clip from selection…',exact:true}).click();
  await page.locator('#clipName').fill('My selected loop');await page.locator('#saveAnimationClip').click();
  assert.equal(await page.evaluate(()=>project.animationClips.find(c=>c.id===project.activeClip).name),'My selected loop');
@@ -76,8 +76,8 @@ const pack=process.argv[2];if(!pack)throw Error('Pass the extracted Odd Little M
  assert.deepEqual(transfer,{frames:6,original:true,width:400,height:300});
  await page.setViewportSize({width:550,height:780});await page.screenshot({path:path.join(out,'Wobble-refresh-narrow.png')});
  const strip=await page.locator('#frames').boundingBox();assert.ok(strip.y+strip.height<=780,'frame strip remains accessible');
- await page.getByRole('button',{name:'Focus canvas',exact:true}).click();assert.ok(await page.locator('.timeline').isHidden());
- await page.getByRole('button',{name:'Show timeline & settings',exact:true}).click();assert.ok(await page.locator('.timeline').isVisible());
+ await page.locator('#focusCanvas').click();assert.ok(await page.locator('#timeline').isHidden());
+ await page.locator('#focusCanvas').click();assert.ok(await page.locator('#timeline').isVisible());
  assert.deepEqual(errors,[]);
  fs.writeFileSync(path.join(out,'Wobble-refresher-result.json'),JSON.stringify({passed:true,checks:['motion preview preserves document','apply undo','seed repeatability and locks','shift range selection','batch holds duplicate delete undo','Odd Little Marks v1.5 import 16 brushes','custom stamp survives save/reopen','layer motion switching preserves settings and rendered pixels','undo restores active layer controls','explicit clipping-layer motion','narrow frame strip accessibility','canvas focus'],errors},null,2));
  console.log('Wobble refresher browser checks passed.');

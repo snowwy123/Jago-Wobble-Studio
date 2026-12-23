@@ -113,8 +113,8 @@ function syncSavedPresetStatus() {
     } else
       $(status).textContent =
         kind === 'brushes'
-          ? 'Choose any brush above. Adjust its settings below; Edit brush lets you change its image.'
-          : 'Optional: choose saved settings above, or start with a Wiggle type below.';
+          ? ''
+          : '';
   }
 }
 

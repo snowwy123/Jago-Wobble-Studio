@@ -20,433 +20,228 @@ See the Credits and Notices included with this suite.
     <!-- STUDIO_FAVICON -->
     <title>Jago Wobble Studio</title>
     <style>
-      /* JAGO_LAYOUT */
-      /* JAGO_STYLES */
-      /* JAGO_SKETCHBOOK */
+/* JAGO_STYLES */
     </style>
   </head>
   <body>
-    <header class="top">
-      <div class="brand" title="Jago Wobble Studio">
-        <!-- STUDIO_LOGO --><span
-          >Jago Wobble <small>STUDIO</small
-          ><span class="brand-tagline">Animated drawing &amp; illustration</span></span
-        >
+    <!-- Every control lives in this page. data-panel groups the inspector; showPanel() in interface.js switches it. -->
+    <div id="bar" role="banner">
+      <button id="benchBtn" popovertarget="appMenu" aria-haspopup="menu" title="Jago Wobble menu"><span class="craft">Wobble</span><svg class="i" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+      <nav id="tasks" aria-label="Tasks">
+        <button id="tab-draw" data-panel-tab="draw">Draw</button>
+        <button id="tab-motion" data-panel-tab="motion">Motion</button>
+        <button id="tab-layers" data-panel-tab="layers">Layers</button>
+        <button id="tab-edit" data-panel-tab="edit">Arrange</button>
+      </nav>
+      <div class="bar-tools">
+        <button id="undoBtn" class="sq" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button id="redoBtn" class="sq" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+        <button id="findTool" class="sq" title="Find anything (Ctrl+K)" aria-label="Find anything"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></button>
+        <button id="saveBtn" class="flat" title="Save editable project (Ctrl+S)">Save</button>
+        <span id="sendSlot"></span>
+        <button id="exportBtn" class="go" title="Export (Ctrl+E)">Export</button>
       </div>
-      <div class="project-slip"
-        ><span class="slip-label">ON THE DESK</span
-        ><input
-          id="projectName"
-          class="project-name"
-          aria-label="Project name"
-          value="Untitled loop"
-          maxlength="60" /></div
-      ><span id="saveState" class="save-state">Saved on this device</span>
-      <div class="spacer"></div>
-      <div class="top-actions">
-        <button id="newBtn" title="New drawing"
-          ><span>New page</span><i data-icon="plus"></i></button
-        ><button id="openBtn" title="Open project">
-          <i data-icon="folder"></i><span>Open</span></button
-        ><button id="saveBtn" title="Save editable project (Ctrl+S)">
-          <i data-icon="save"></i><span>Save</span></button
-        ><button id="helpBtn" class="optional" title="Help and shortcuts">
-          <i data-icon="help"></i></button
-        ><button id="exportBtn" class="primary" aria-label="Export">
-          <i data-icon="export"></i><span>Export</span>
-        </button>
-      </div>
-    </header>
-    <main class="app">
-      <nav class="tools" aria-label="Drawing tools" id="toolBar"></nav>
-      <section class="workspace" aria-label="Drawing workspace">
-        <div class="canvas-top">
-          <span class="eyebrow">Paper</span
-          ><button id="dimensions" class="tag" title="Resize the paper">960 × 640</button>
-          <div class="spacer"></div>
-          <button id="undoBtn" class="icon" title="Undo (Ctrl+Z)"><i data-icon="undo"></i></button
-          ><button id="redoBtn" class="icon" title="Redo (Ctrl+Shift+Z)">
-            <i data-icon="redo"></i></button
-          ><button id="zoomOut" class="icon" title="Zoom out"><i data-icon="minus"></i></button
-          ><button id="fitBtn" title="Fit canvas (0)">Fit</button
-          ><button id="zoomIn" class="icon" title="Zoom in"><i data-icon="plus"></i></button
-          ><button id="propsBtn" class="icon mobile-props" title="Brush, motion and layers">
-            <i data-icon="sliders"></i>
-          </button>
+    </div>
+
+    <div id="appMenu" class="menu" popover>
+      <header>
+        <div class="top-actions">
+          <label class="name">Name<input id="projectName" value="Untitled loop" maxlength="60"/></label>
+          <p id="saveState" class="help">Saved on this device</p>
+          <button id="newBtn">New drawing…</button>
+          <button id="openBtn">Open project…</button>
+          <button class="narrow" data-press="saveBtn">Save project</button>
+          <button class="narrow" data-press="sendToStudio">Send to a studio…</button>
+          <button id="waExamples">Examples…</button>
+          <button id="openRecovery">Recovery snapshots…</button>
+          <button id="helpBtn">Help and shortcuts</button>
+          <label>Appearance<select id="appTheme"><option value="sketchbook">Sketchbook</option>
+          <option value="charcoal">Charcoal</option>
+          <option value="paper">Warm Paper</option>
+          <option value="plum">Midnight Plum</option>
+          <option value="candy">Candy Cloud</option><option value="forest">Forest</option><option value="blueprint">Blueprint</option>
+        </select></label>
         </div>
-        <div class="render-bar">
-          <span class="eyebrow">Finish</span>
-          <div class="segmented" role="group" aria-label="Drawing style">
-            <button id="smoothStyle" aria-pressed="true" title="Smooth drawing">Smooth</button
-            ><button id="pixelStyle" aria-pressed="false" title="Crisp pixel drawing">Pixel</button>
+      </header>
+    </div>
+
+    <!-- Tools, filled by toolbar.js -->
+    <aside id="rail" aria-label="Drawing tools"><div id="toolBar"></div></aside>
+
+    <main id="stage">
+      <div id="viewport" class="viewport">
+        <div id="canvasWrap" class="canvas-wrap">
+          <canvas id="canvas" tabindex="0" width="960" height="640" aria-label="Drawing canvas. Select a tool and draw with a mouse, touch or pen."></canvas>
+          <div id="emptyHint" class="empty-hint">
+            <svg viewBox="0 0 64 64"><path d="M7 45C12 10 25 10 20 39s23 22 20-9S59 10 57 39"/></svg>
+            <strong id="emptyHintTitle">A little line. A lot of life.</strong>
+            <p id="emptyHintText">Draw your first stroke. It starts moving when you let go.</p>
           </div>
-          <div id="pixelSettings" class="pixel-settings hidden">
-            <label for="pixelSize">Pixel size</label
-            ><select id="pixelSize">
+        </div>
+      </div>
+      <div class="pill" id="viewPill">
+        <button id="zoomOut" class="sq" title="Zoom out" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="fitBtn" title="Fit the paper (0)">Fit</button>
+        <button id="zoomIn" class="sq" title="Zoom in" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button id="focusCanvas" class="sq" aria-pressed="false" title="Paper only (\)" aria-label="Paper only"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+        <button id="viewBtn" popovertarget="viewMenu" title="Paper and view"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="word">Paper</span></button>
+        <label class="live" title="Play every wiggle while you draw"><input id="quickMotion" class="switch" type="checkbox" checked aria-label="Live motion"/><span id="activityStatus" class="word">Live motion on</span></label>
+      </div>
+      <button id="surprise" title="Four ways to bring this layer to life"><svg class="i" viewBox="0 0 24 24"><path d="M2 16C5 1 10 2 8 14s8 13 7-1 8-9 7 1"/></svg><span class="word">Explore motion</span></button>
+      <div id="viewMenu" data-stay class="menu fields" popover>
+        <div class="seg" role="group" aria-label="Drawing style"><button id="smoothStyle" aria-pressed="true" title="Smooth drawing">Smooth</button><button id="pixelStyle" aria-pressed="false" title="Crisp pixel drawing">Pixel</button></div>
+        <div id="pixelSettings" class="hidden">
+          <label>Pixel size<select id="pixelSize">
               <option value="1">1 px</option>
               <option value="2">2 px</option>
               <option value="3">3 px</option>
-              <option value="4" selected>4 px</option>
+              <option value="4" selected="">4 px</option>
               <option value="6">6 px</option>
               <option value="8">8 px</option>
-              <option value="12">12 px</option></select
-            ><span id="pixelGridSize" class="pixel-grid-size"></span>
-          </div>
-          <div class="spacer"></div>
-          <button
-            id="clearAll"
-            class="clear-all"
-            title="Clear all artwork in every frame and layer"
-          >
-            <i data-icon="trash"></i>Clear all
-          </button>
+              <option value="12">12 px</option></select></label>
+          <p id="pixelGridSize" class="help"></p>
         </div>
-        <div id="viewport" class="viewport"
-          ><div class="desk-note" aria-hidden="true"
-            >Make a mark.<svg viewBox="0 0 70 30">
-              <path d="M4 8c18 15 35 14 54 7m-13-5 14 5-9 10" /></svg
-          ></div>
-          <div id="canvasWrap" class="canvas-wrap">
-            <canvas
-              id="canvas"
-              tabindex="0"
-              width="960"
-              height="640"
-              aria-label="Drawing canvas. Select a tool and draw with a mouse, touch or pen."
-            ></canvas>
-            <div id="emptyHint" class="empty-hint">
-              <svg viewBox="0 0 64 64">
-                <path d="M7 45C12 10 25 10 20 39s23 22 20-9S59 10 57 39" /></svg
-              ><strong id="emptyHintTitle">A little line. A lot of life.</strong>
-              <p id="emptyHintText">
-                Draw your first stroke. Choose a brush. Give your lines some life.
-              </p>
+        <div class="acts"><button id="dimensions" class="btn" title="Resize the paper">960 × 640</button><button id="actualBtn" class="btn" title="View actual canvas pixels">100%</button></div>
+        <label>Paper<input type="color" id="paperColor" value="#fffdf9" aria-label="Paper colour"></label>
+        <label class="check"><input id="transparent" type="checkbox"/>Transparent paper</label>
+        <p class="help"><span id="toolStatus">Pen · 8 px</span> on <span id="layerStatus">Ink</span></p>
+      </div>
+    </main>
+
+    <section id="timeline" aria-label="Flipbook">
+      <div class="time-row">
+        <button id="playBtn" class="play" title="Play or pause (Space)" aria-label="Play animation"></button>
+        <label class="mini" title="Frames per second"><input id="fps" type="number" min="1" max="24" value="8" aria-label="Frames per second">fps</label>
+        <select id="loopMode" aria-label="Playback mode">
+              <option value="loop">Loop</option>
+              <option value="pingpong">Ping-pong</option><option value="reverse">Reverse</option>
+            </select>
+        <select id="animationClip" aria-label="Animation section"></select>
+        <span id="animationRangeSummary" class="quiet"></span>
+        <span class="gap"></span>
+        <button id="onionBtn" class="btn" aria-pressed="false" title="Onion skin (O)"><i data-icon="onion"></i><span class="word">Onion</span></button>
+        <button id="onionSettingsBtn" class="sq" title="Onion skin settings" aria-label="Onion skin settings"><i data-icon="sliders"></i></button>
+        <button id="duplicateFrame" class="btn" title="Duplicate this frame (D)"><i data-icon="copy"></i><span class="word">Duplicate</span></button>
+        <button id="deleteFrame" class="sq" title="Delete this frame" aria-label="Delete this frame"><i data-icon="trash"></i></button>
+        <button id="framesBtn" class="btn" popovertarget="framesMenu"><span id="wobbleBatchSummary">1 selected</span><svg class="i s" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+      </div>
+      <div id="frames" class="frames"></div>
+      <div id="framesMenu" class="menu" popover>
+        <button id="frameOptions">Hold and order…</button>
+        <button id="animationWorkshop">Timing and clips…</button>
+        <button id="editSelected">Edit selected frames…</button>
+        <button id="selectAllFrames">Select every frame</button>
+        <button id="waTransform">Transform across frames…</button>
+        <button id="copyFrameArt">Copy frame artwork</button>
+        <button id="pasteFrameArt">Paste frame artwork</button>
+        <button id="clearAll" title="Clear all artwork in every frame and layer">Clear all artwork…</button>
+      </div>
+    </section>
+
+    <aside id="panel" class="fields" aria-label="Settings">
+
+      <!-- DRAW -->
+      <section data-panel="draw">
+        <div class="head"><h2 id="brushName">Studio pen</h2><button id="resetBrush" class="link" title="Reset size, opacity, smoothing, pressure, mirror, fill and new-mark wiggle. Keeps the tool and colour.">Reset</button></div>
+        <div id="regularBrushPanel">
+          <div id="regularBasicSlot"><div id="sharedBrushBasics">
+            <label class="slide">Size<input id="size" type="range" min="1" max="160" value="8"><output id="sizeValue" data-own="">8 px</output></label>
+            <label class="slide">Opacity<input id="opacity" type="range" min="5" max="100" value="100"><output id="opacityValue" data-own="">100%</output></label>
+            <div id="brushColour">
+              <div id="palette" class="palette"></div>
+              <div class="colour-row"><label>Colour<input id="hexColor" type="text" value="#252338" maxlength="7" aria-label="Hex colour"/><input id="color" type="color" value="#252338" aria-label="Custom drawing colour"></label><button id="swapColor" class="sq" title="Swap current and previous colour (X)" aria-label="Swap colours"><i data-icon="swap"></i></button></div>
             </div>
-          </div>
-        </div>
-        <div class="canvas-bottom">
-          <div class="cursor-info">
-            <span id="toolStatus">Pen · 8 px</span><span id="layerStatus">Ink</span>
-          </div>
-          <label class="live-motion-switch"
-            ><input id="quickMotion" type="checkbox" checked aria-label="Live motion" /><span
-              id="activityStatus"
-              >Live motion on</span
-            ></label
-          >
-        </div>
-      </section>
-      <aside id="inspector" class="inspector" aria-label="Drawing settings">
-        <button id="closeInspector" class="mobile-props inspector-close">Back to drawing</button>
-        <div class="inspector-tabs" role="tablist" aria-label="Studio settings">
-          <button id="tab-draw" data-panel-tab="draw" role="tab" aria-selected="true">Draw</button
-          ><button id="tab-motion" data-panel-tab="motion" role="tab" aria-selected="false">
-            Motion</button
-          ><button id="tab-layers" data-panel-tab="layers" role="tab" aria-selected="false">
-            Layers</button
-          ><button id="tab-edit" data-panel-tab="edit" role="tab" aria-selected="false">
-            Edit
-          </button>
-        </div>
-        <section class="section" data-panel="draw" id="drawingToolChooser">
-          <div class="section-title">
-            <span>Pick your tool</span><small id="brushName">Studio pen</small>
-          </div>
-          <div id="brushes" class="brushes"></div>
-          <button id="useStamp" class="primary">Stamp brush (J)</button>
-        </section>
-        <section class="section" data-panel="draw" id="regularBrushPanel">
-          <div id="regularBasicSlot">
-            <div id="sharedBrushBasics">
-              <div class="control">
-                <label for="size">Size <output id="sizeValue">8 px</output></label
-                ><input id="size" type="range" min="1" max="160" value="8" />
-              </div>
-              <div class="control">
-                <label for="opacity">Opacity <output id="opacityValue">100%</output></label
-                ><input id="opacity" type="range" min="5" max="100" value="100" />
-              </div>
-              <label class="check"
-                ><input id="pressure" type="checkbox" checked />Pen pressure</label
-              >
-              <div id="brushColour">
-                <div class="section-title"><span>Colour</span><small>Make a mark</small></div>
-                <div id="palette" class="palette"></div>
-                <div class="color-row">
-                  <input
-                    id="color"
-                    type="color"
-                    value="#252338"
-                    aria-label="Custom drawing colour"
-                  /><input
-                    id="hexColor"
-                    type="text"
-                    value="#252338"
-                    maxlength="7"
-                    aria-label="Hex colour"
-                  /><button id="swapColor" title="Swap current and previous colour (X)">
-                    <i data-icon="swap"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div id="regularSmoothingSlot">
-            <div id="sharedSmoothing">
-              <div class="control">
-                <label for="smoothing">Smoothing <output id="smoothingValue">45%</output></label
-                ><input id="smoothing" type="range" min="0" max="90" value="45" />
-              </div>
-            </div>
-          </div>
-          <label id="shapeFillRow" class="check hidden" style="margin: 0 0 12px"
-            ><input id="shapeFill" type="checkbox" />Filled shape</label
-          >
+            <label class="check"><input id="pressure" type="checkbox" checked="">Pen pressure</label>
+          </div></div>
+          <div id="regularSmoothingSlot"><div id="sharedSmoothing"><label class="slide">Smoothing<input id="smoothing" type="range" min="0" max="90" value="45"><output id="smoothingValue" data-own="">45%</output></label></div></div>
+          <label id="shapeFillRow" class="check hidden"><input id="shapeFill" type="checkbox">Filled shape</label>
           <div id="sprayControls" class="hidden">
-            <h3>Spray setup</h3>
-            <canvas
-              id="sprayPreview"
-              width="240"
-              height="90"
-              aria-label="Spray setup preview"
-            ></canvas>
-            <div class="button-grid">
-              <button id="sprayFine">Fine mist</button><button id="sprayGrain">Grainy spray</button>
-            </div>
-            <div class="control">
-              <label for="sprayDensity"
-                >Amount of speckles (%)<output id="sprayDensityValue">45</output></label
-              ><input id="sprayDensity" type="range" min="5" max="100" value="45" step="1" />
-            </div>
-            <div class="control">
-              <label for="sprayDotSize"
-                >Speckle size (px)<output id="sprayDotSizeValue">2</output></label
-              ><input id="sprayDotSize" type="range" min="1" max="12" value="2" step="1" />
-            </div>
-            <div class="control">
-              <label for="spraySpread">Spread (%)<output id="spraySpreadValue">100</output></label
-              ><input id="spraySpread" type="range" min="10" max="150" value="100" step="1" />
-            </div>
-            <div class="control">
-              <label for="sprayFocus"
-                >Centre concentration (%)<output id="sprayFocusValue">25</output></label
-              ><input id="sprayFocus" type="range" min="0" max="100" value="25" step="1" />
-            </div>
-            <label class="field compact"
-              >Spray shape<select id="sprayShape">
+            <h3>Spray</h3>
+            <canvas id="sprayPreview" width="240" height="90" aria-label="Spray setup preview"></canvas>
+            <div class="seg"><button id="sprayFine">Fine mist</button><button id="sprayGrain">Grainy</button></div>
+            <label class="slide">Speckles<input id="sprayDensity" type="range" min="5" max="100" value="45" step="1"><output id="sprayDensityValue" data-own="" data-unit="%">45</output></label>
+            <label class="slide">Speckle size<input id="sprayDotSize" type="range" min="1" max="12" value="2" step="1"><output id="sprayDotSizeValue" data-own="" data-unit="px">2</output></label>
+            <label class="slide">Spread<input id="spraySpread" type="range" min="10" max="150" value="100" step="1"><output id="spraySpreadValue" data-own="" data-unit="%">100</output></label>
+            <label class="slide">Gather in the centre<input id="sprayFocus" type="range" min="0" max="100" value="25" step="1"><output id="sprayFocusValue" data-own="" data-unit="%">25</output></label>
+            <label>Shape<select id="sprayShape">
                 <option value="round">Round</option>
                 <option value="horizontal">Wide fan</option>
                 <option value="vertical">Tall fan</option>
-              </select></label
-            ><button id="resetSpray" class="full-width">Reset spray settings</button>
-            <p class="hint">
-              Size sets the brush footprint. Spread changes its reach; concentration gathers
-              speckles near the centre. Settings apply to new strokes.
-            </p>
+              </select></label>
+            <button id="resetSpray" class="link">Reset spray</button>
           </div>
-          <button
-            id="resetBrush"
-            class="full-width"
-            title="Reset size, opacity, smoothing, pressure, mirror, fill and new-mark wiggle. Keeps the tool and colour."
-          >
-            Reset brush defaults
-          </button>
-        </section>
-        <section class="section hidden" data-panel="draw" id="stampBrushPanel">
-          <details id="stampDetails" open>
-            <summary>Stamp brushes</summary>
-            <label class="field compact"
-              >Brush<select id="savedBrush">
+        </div>
+        <div id="stampBrushPanel" class="hidden">
+          <div id="stampDetails">
+            <div id="waRecentBrushes"></div>
+            <input id="waBrushFind" type="search" placeholder="Find a stamp…" aria-label="Find a stamp brush"/>
+            <label>Stamp<select id="savedBrush">
                 <option value="">Your current setup</option>
-              </select></label
-            >
-            <p id="savedBrushStatus" class="hint preset-status" aria-live="polite"></p>
-            <canvas
-              id="brushPreviewCanvas"
-              width="480"
-              height="200"
-              aria-label="Brush stroke preview on canvas paper"
-            ></canvas>
-            <p id="brushPreviewLabel" class="hint"></p>
+              </select></label>
+            <p id="savedBrushStatus" class="help" aria-live="polite"></p>
+            <canvas id="brushPreviewCanvas" width="480" height="200" aria-label="Brush stroke preview on canvas paper"></canvas>
+            <p id="brushPreviewLabel" class="help"></p>
             <div id="stampBasicSlot"></div>
             <div id="patternControls">
-              <label class="field compact" id="patternModeField"
-                >Pattern layout<select id="stampPatternMode">
+              <label id="patternModeField">Pattern layout<select id="stampPatternMode">
                   <option value="aligned">Continuous pattern</option>
                   <option value="stamps">Individual stamps</option>
-                </select></label
-              >
-              <div class="control">
-                <label for="stampPatternScale"
-                  >Pattern size (canvas px)<output id="stampPatternScaleValue">2</output></label
-                ><input id="stampPatternScale" type="range" min="1" max="24" value="2" step="1" />
-              </div>
-              <div class="control">
-                <label for="stampPatternAngle"
-                  >Pattern angle (degrees)<output id="stampPatternAngleValue">0</output></label
-                ><input
-                  id="stampPatternAngle"
-                  type="range"
-                  min="-180"
-                  max="180"
-                  value="0"
-                  step="1"
-                />
-              </div>
+                </select></label>
+              <label class="slide">Pattern size<input id="stampPatternScale" type="range" min="1" max="24" value="2" step="1"><output id="stampPatternScaleValue" data-own="" data-unit="px">2</output></label>
+              <label class="slide">Pattern angle<input id="stampPatternAngle" type="range" min="-180" max="180" value="0" step="1"><output id="stampPatternAngleValue" data-own="" data-unit="°">0</output></label>
               <div id="densityControl">
-                <div class="control">
-                  <label for="stampDensity"
-                    >Dither coverage (%)<output id="stampDensityValue">50</output></label
-                  ><input id="stampDensity" type="range" min="5" max="100" value="50" step="1" />
-                </div>
+                <label class="slide">Dither coverage<input id="stampDensity" type="range" min="5" max="100" value="50" step="1"><output id="stampDensityValue" data-own="" data-unit="%">50</output></label>
               </div>
-              <p id="patternHint" class="hint"></p>
+              <p id="patternHint" class="help"></p>
             </div>
-
-            <label class="field compact"
-              >Placement<select id="stampMode">
+            <label>Placement<select id="stampMode">
                 <option value="continuous">Along a stroke</option>
                 <option value="single">One stamp per click</option>
-              </select></label
-            >
-            <div id="stampSpacingControl">
-              <div class="control">
-                <label for="stampSpacing"
-                  >Spacing (%)<output id="stampSpacingValue">30</output></label
-                ><input id="stampSpacing" type="range" min="5" max="300" value="30" step="1" />
-              </div>
-            </div>
-            <div id="stampVariationSettings">
-              <h3>Rotation &amp; variation</h3>
-              <div id="stampRotationControl">
-                <div class="control">
-                  <label for="stampRotation"
-                    >Stamp rotation<output id="stampRotationValue">0</output></label
-                  ><input id="stampRotation" type="range" min="-180" max="180" value="0" step="1" />
-                </div>
-                <label id="stampFollowControl" class="check"
-                  ><input id="stampFollow" type="checkbox" />Rotate along the stroke</label
-                >
-              </div>
-              <div class="control">
-                <label for="stampScatter"
-                  >Scatter (%)<output id="stampScatterValue">0</output></label
-                ><input id="stampScatter" type="range" min="0" max="200" value="0" step="1" />
-              </div>
-              <div class="control">
-                <label for="stampVariation"
-                  >Size variation (%)<output id="stampVariationValue">10</output></label
-                ><input id="stampVariation" type="range" min="0" max="100" value="10" step="1" />
-              </div>
-              <label id="stampColourControl" class="check"
-                ><input id="stampColour" type="checkbox" />Keep original image colours</label
-              ><label class="check"
-                ><input id="stampPressureOpacity" type="checkbox" />Pressure changes opacity</label
-              >
-            </div>
-            <details id="stampStrokeFeel">
-              <summary>Stroke feel &amp; motion</summary>
-              <div id="stampSmoothingSlot"></div>
-              <label class="field compact"
-                >How stamps move<select id="stampMotionPlacement">
+              </select></label>
+            <div id="stampSpacingControl"><label class="slide">Spacing<input id="stampSpacing" type="range" min="5" max="300" value="30" step="1"><output id="stampSpacingValue" data-own="" data-unit="%">30</output></label></div>
+            <details id="stampVariationSettings"><summary>Turn and vary</summary>
+              <div id="stampRotationControl"><label class="slide">Turn<input id="stampRotation" type="range" min="-180" max="180" value="0" step="1"><output id="stampRotationValue" data-own="">0</output></label><label id="stampFollowControl" class="check"><input id="stampFollow" type="checkbox">Turn along the stroke</label></div>
+              <label class="slide">Scatter<input id="stampScatter" type="range" min="0" max="200" value="0" step="1"><output id="stampScatterValue" data-own="" data-unit="%">0</output></label>
+              <label class="slide">Vary the size<input id="stampVariation" type="range" min="0" max="100" value="10" step="1"><output id="stampVariationValue" data-own="" data-unit="%">10</output></label>
+              <label id="stampColourControl" class="check"><input id="stampColour" type="checkbox">Keep the image’s own colours</label>
+              <label class="check"><input id="stampPressureOpacity" type="checkbox">Pressure changes opacity</label>
+            </details>
+            <details id="stampStrokeFeel"><summary>Stroke feel</summary><div id="stampSmoothingSlot"></div><label>How stamps move<select id="stampMotionPlacement">
                   <option value="stroke">Follow the moving stroke</option>
                   <option value="individual">Each stamp moves independently</option>
                   <option value="layer">Use only whole-layer motion</option>
-                </select></label
-              >
+                </select></label></details>
+            <details id="editStampBrush"><summary>Make your own stamp</summary>
+              <label>Image<select id="stampTip"></select></label>
+              <div class="acts"><button id="importTip" class="btn">From a file…</button><button id="selectionTip" class="btn" title="Turns the selected area into a stamp">From the selection</button></div>
+              <div id="stampPresetActions" class="acts"><button id="saveStampAs" class="btn">Save as preset…</button><button id="openBrushLibrary" class="btn">Presets…</button><button id="brushPackHelp" class="btn">Make a brush pack…</button><button id="resetStamp" class="link">Reset stamp</button></div>
             </details>
-            <details id="editStampBrush">
-              <summary>Edit brush</summary>
-              <p class="hint">
-                Change the image used by your current brush. Size, spacing and other settings stay
-                as they are. Save a stamp preset to keep your version.
-              </p>
-              <label class="field compact">Stamp image<select id="stampTip"></select></label>
-              <div class="button-grid">
-                <button id="importTip">Import stamp image</button
-                ><button id="selectionTip">Create stamp from selection</button>
-              </div>
-            </details>
-            <div class="button-grid" id="stampPresetActions">
-              <button id="saveStampAs" class="primary">Save as new preset</button
-              ><button
-                id="resetStamp"
-                title="Reset stamp options, keeping your stamp shape, colour and brush size."
-              >
-                Reset stamp defaults</button
-              ><button id="openBrushLibrary">Stamp presets</button
-              ><button id="brushPackHelp">Make a brush pack</button>
-            </div>
-            <p class="hint">
-              Save as new preset keeps your stamp image and its settings. Your original preset stays
-              unchanged.
-            </p>
-          </details>
-        </section>
-        <section class="section" data-panel="draw" id="sharedDrawingOptions">
-          <div class="section-title"><span>Drawing options</span></div>
-          <label class="check"><input id="symmetry" type="checkbox" />Mirror</label>
-          <details id="mirrorDetails">
-            <summary>Mirror settings</summary>
-            <label class="field compact"
-              >Symmetry<select id="mirrorMode">
+          </div>
+        </div>
+        <div id="sharedDrawingOptions">
+          <label class="check" title="Applies to marks you make from now on"><input id="drawAnimate" type="checkbox" checked="">Wiggle new marks</label>
+          <label class="check"><input id="symmetry" type="checkbox">Mirror</label>
+          <details id="mirrorDetails"><summary>Mirror settings</summary>
+            <label>Mirror<select id="mirrorMode">
                 <option value="vertical">Left / right</option>
                 <option value="horizontal">Top / bottom</option>
                 <option value="both">Four-way</option>
                 <option value="radial">Radial</option>
-              </select></label
-            >
-            <div id="mirrorSegmentsControl" class="control hidden">
-              <label for="mirrorSegments"
-                >Radial copies<output id="mirrorSegmentsValue">6</output></label
-              ><input id="mirrorSegments" type="range" min="2" max="12" value="6" />
-            </div>
-            <div class="control">
-              <label for="mirrorX">Centre across (%)<output id="mirrorXValue">50</output></label
-              ><input id="mirrorX" type="range" min="0" max="100" value="50" />
-            </div>
-            <div class="control">
-              <label for="mirrorY">Centre down (%)<output id="mirrorYValue">50</output></label
-              ><input id="mirrorY" type="range" min="0" max="100" value="50" />
-            </div>
-            <button id="resetMirror" class="full-width">Reset mirror defaults</button>
-            <p class="hint">
-              Enable Mirror above. Applies to new strokes and shapes, including stamps and erasing.
-              Each mark keeps its own symmetry settings. Guides are never exported.
-            </p>
+              </select></label>
+            <label class="slide hidden" id="mirrorSegmentsControl">Copies<input id="mirrorSegments" type="range" min="2" max="12" value="6"><output id="mirrorSegmentsValue" data-own="">6</output></label>
+            <label class="slide">Centre across<input id="mirrorX" type="range" min="0" max="100" value="50"><output id="mirrorXValue" data-own="" data-unit="%">50</output></label>
+            <label class="slide">Centre down<input id="mirrorY" type="range" min="0" max="100" value="50"><output id="mirrorYValue" data-own="" data-unit="%">50</output></label>
+            <button id="resetMirror" class="link">Reset mirror</button>
           </details>
-          <label class="check"
-            ><input id="drawAnimate" type="checkbox" checked />Wiggle new marks</label
-          >
-          <p class="hint">
-            Mirror and wiggle apply to new marks, including stamp strokes. Turn off wiggle for
-            steady ink. Layer motion can still move the whole layer.
-          </p>
-        </section>
-        <section class="section" data-panel="motion">
-          <div class="section-title">
-            <span class="motion-heading"><i data-icon="wiggle"></i>Motion</span
-            ><input
-              id="wiggleEnabled"
-              type="checkbox"
-              checked
-              aria-label="Enable project motion"
-              title="Enable motion throughout this project"
-            />
-          </div>
-          <div class="motion-editor">
-            <label class="field compact"
-              >Motion preset (saved settings)<select id="savedMotion">
-                <option value="">Your current setup</option>
-              </select></label
-            >
-            <p class="hint">
-              A motion preset remembers settings for a wiggle type. For example, Paper Breeze uses
-              Flutter. The type and its controls are shown below.
-            </p>
-            <p id="savedMotionStatus" class="hint preset-status" aria-live="polite"></p>
-            <label class="field compact"
-              >Wiggle type<select id="motionType">
+        </div>
+      </section>
+
+      <!-- MOTION -->
+      <section data-panel="motion">
+        <div class="head"><h2>Motion</h2><label class="mini">On<input id="wiggleEnabled" type="checkbox" checked="" aria-label="Enable project motion" title="Enable motion throughout this project"></label></div>
+        <div class="motion-editor">
+          <canvas id="motionPreviewCanvas" width="240" height="80" aria-label="Preview of the selected motion"></canvas>
+          <label>Movement<select id="motionType">
                 <option value="classic">Classic line boil</option>
                 <option value="sway">Sway</option>
                 <option value="ripple">Ripple</option>
@@ -455,312 +250,144 @@ See the Credits and Notices included with this suite.
                 <option value="spring">Spring</option>
                 <option value="drift">Drift</option>
                 <option value="crawl">Texture crawl</option>
-              </select></label
-            ><canvas
-              id="motionPreviewCanvas"
-              width="240"
-              height="80"
-              aria-label="Preview of the selected motion"
-            ></canvas>
-            <p id="motionDescription" class="hint"></p>
-            <label class="field compact"
-              >Edit settings for<select id="motionScope">
+              </select></label>
+          <p id="motionDescription" class="help"></p>
+          <label>Set up<select id="motionScope">
                 <option value="new">New strokes</option>
                 <option value="layer">Edit active layer settings</option>
-              </select></label
-            >
-            <div id="modernMotionControls">
-              <div class="control" data-motion-types="ripple flutter breathe spring drift crawl">
-                <label for="mAmount">Amount<output id="mAmountValue">16</output></label
-                ><input id="mAmount" type="range" min="0" max="80" value="16" step="0.5" />
-              </div>
-              <div class="control">
-                <label for="mSpeed">Cycles per loop<output id="mSpeedValue">1</output></label
-                ><input id="mSpeed" type="range" min="1" max="8" value="1" step="0.25" />
-              </div>
-              <div class="control" data-motion-types="sway">
-                <label for="mAngle">Rocking angle<output id="mAngleValue">10</output></label
-                ><input id="mAngle" type="range" min="0" max="60" value="10" step="1" />
-              </div>
-              <div class="control" data-motion-types="ripple">
-                <label for="mWavelength">Wavelength<output id="mWavelengthValue">120</output></label
-                ><input id="mWavelength" type="range" min="10" max="1000" value="120" step="5" />
-              </div>
-              <div class="control" data-motion-types="flutter">
-                <label for="mReach">Flutter reach<output id="mReachValue">100</output></label
-                ><input id="mReach" type="range" min="10" max="100" value="100" step="1" />
-              </div>
-              <div class="control" data-motion-types="flutter">
-                <label for="mGust">Gust variation<output id="mGustValue">25</output></label
-                ><input id="mGust" type="range" min="0" max="100" value="25" step="1" />
-              </div>
-              <div class="control" data-motion-types="spring">
-                <label for="mStiffness"
-                  >Spring oscillations<output id="mStiffnessValue">3</output></label
-                ><input id="mStiffness" type="range" min="1" max="8" value="3" step="1" />
-              </div>
-              <div class="control" data-motion-types="spring">
-                <label for="mDamping">Settling<output id="mDampingValue">3</output></label
-                ><input id="mDamping" type="range" min="0" max="10" value="3" step="0.25" />
-              </div>
+              </select></label>
+          <p id="wobbleMotionScopeSummary" class="help"></p>
+          <div id="modernMotionControls">
+              <label class="slide" data-motion-types="ripple flutter breathe spring drift crawl">Amount<input id="mAmount" type="range" min="0" max="80" value="16" step="0.5"><output id="mAmountValue" data-own="">16</output></label>
+              <label class="slide">Cycles per loop<input id="mSpeed" type="range" min="1" max="8" value="1" step="0.25"><output id="mSpeedValue" data-own="">1</output></label>
+              <label class="slide" data-motion-types="sway">Rocking angle<input id="mAngle" type="range" min="0" max="60" value="10" step="1"><output id="mAngleValue" data-own="">10</output></label>
+              <label class="slide" data-motion-types="ripple">Wavelength<input id="mWavelength" type="range" min="10" max="1000" value="120" step="5"><output id="mWavelengthValue" data-own="">120</output></label>
+              <label class="slide" data-motion-types="flutter">Flutter reach<input id="mReach" type="range" min="10" max="100" value="100" step="1"><output id="mReachValue" data-own="">100</output></label>
+              <label class="slide" data-motion-types="flutter">Gust variation<input id="mGust" type="range" min="0" max="100" value="25" step="1"><output id="mGustValue" data-own="">25</output></label>
+              <label class="slide" data-motion-types="spring">Spring oscillations<input id="mStiffness" type="range" min="1" max="8" value="3" step="1"><output id="mStiffnessValue" data-own="">3</output></label>
+              <label class="slide" data-motion-types="spring">Settling<input id="mDamping" type="range" min="0" max="10" value="3" step="0.25"><output id="mDampingValue" data-own="">3</output></label>
               <div data-motion-types="sway breathe">
-                <p class="hint">
+                <p class="help">
                   The pivot is the fixed point your artwork swings or grows around. Percentages are
                   relative to the artwork bounds. A pivot can sit outside the drawing.
                 </p>
-                <div class="button-grid">
-                  <button id="placePivot">Place pivot on canvas</button
-                  ><button id="centrePivot">Centre pivot</button>
+                <div class="acts">
+                  <button id="placePivot" class="btn">Place pivot on canvas</button><button id="centrePivot" class="btn">Centre pivot</button>
                 </div>
-                <label class="check"
-                  ><input id="showPivot" type="checkbox" checked />Show draggable pivot</label
-                >
-                <p id="pivotHint" class="hint"></p>
-                <div class="control">
-                  <label for="mAnchorX"
-                    >Pivot across (%)<output id="mAnchorXValue">50</output></label
-                  ><input id="mAnchorX" type="range" min="-200" max="300" value="50" step="1" />
-                </div>
-                <div class="control">
-                  <label for="mAnchorY">Pivot down (%)<output id="mAnchorYValue">50</output></label
-                  ><input id="mAnchorY" type="range" min="-200" max="300" value="50" step="1" />
-                </div>
+                <label class="check"><input id="showPivot" type="checkbox" checked="">Show draggable pivot</label>
+                <p id="pivotHint" class="help"></p>
+                <label class="slide">Pivot across<input id="mAnchorX" type="range" min="-200" max="300" value="50" step="1"><output id="mAnchorXValue" data-own="" data-unit="%">50</output></label>
+                <label class="slide">Pivot down<input id="mAnchorY" type="range" min="-200" max="300" value="50" step="1"><output id="mAnchorYValue" data-own="" data-unit="%">50</output></label>
               </div>
               <div data-motion-types="breathe spring drift">
-                <div class="control">
-                  <label for="mBalanceX"
-                    >Horizontal influence<output id="mBalanceXValue">100</output></label
-                  ><input id="mBalanceX" type="range" min="0" max="200" value="100" step="1" />
-                </div>
-                <div class="control">
-                  <label for="mBalanceY"
-                    >Vertical influence<output id="mBalanceYValue">100</output></label
-                  ><input id="mBalanceY" type="range" min="0" max="200" value="100" step="1" />
-                </div>
+                <label class="slide">Horizontal influence<input id="mBalanceX" type="range" min="0" max="200" value="100" step="1"><output id="mBalanceXValue" data-own="">100</output></label>
+                <label class="slide">Vertical influence<input id="mBalanceY" type="range" min="0" max="200" value="100" step="1"><output id="mBalanceYValue" data-own="">100</output></label>
               </div>
               <div data-motion-types="flutter">
-                <label class="field compact"
-                  >Pinned end<select id="mPin">
+                <label>Pinned end<select id="mPin">
                     <option value="start">Start of stroke / left of layer</option>
                     <option value="end">End of stroke / right of layer</option>
-                  </select></label
-                >
+                  </select></label>
               </div>
               <div data-motion-types="ripple flutter">
-                <label class="field compact"
-                  >Travel direction<select id="mDirection">
+                <label>Travel direction<select id="mDirection">
                     <option value="1">Forward</option>
                     <option value="-1">Reverse</option>
-                  </select></label
-                >
+                  </select></label>
               </div>
               <div data-motion-types="drift">
-                <label class="field compact"
-                  >Path<select id="mPath">
+                <label>Path<select id="mPath">
                     <option value="ellipse">Ellipse</option>
                     <option value="line">Side to side</option>
                     <option value="figure8">Figure eight</option>
-                  </select></label
-                >
+                  </select></label>
               </div>
-              <div class="control">
-                <label for="mPhase">Timing offset<output id="mPhaseValue">0</output></label
-                ><input id="mPhase" type="range" min="0" max="100" value="0" step="1" />
-              </div>
-              <label class="check"
-                ><input id="mLoop" type="checkbox" checked />Fit whole cycles to the loop</label
-              ><label class="check"
-                ><input id="mShared" type="checkbox" checked />Keep strokes in time together</label
-              ><label class="check"><input id="mStepped" type="checkbox" />Stepped motion</label>
-              <div class="control">
-                <label for="motionLoopSeconds"
-                  >Single-frame loop seconds<output id="motionLoopSecondsValue">3</output></label
-                ><input id="motionLoopSeconds" type="range" min="1" max="12" value="3" step="1" />
-              </div>
+              <label class="slide">Timing offset<input id="mPhase" type="range" min="0" max="100" value="0" step="1"><output id="mPhaseValue" data-own="">0</output></label>
+              <label class="check"><input id="mLoop" type="checkbox" checked="">Fit whole cycles to the loop</label><label class="check"><input id="mShared" type="checkbox" checked="">Keep strokes in time together</label><label class="check"><input id="mStepped" type="checkbox">Stepped motion</label>
+              <label class="slide">Single-frame loop seconds<input id="motionLoopSeconds" type="range" min="1" max="12" value="3" step="1"><output id="motionLoopSecondsValue" data-own="">3</output></label>
             </div>
-            <label class="check"
-              ><input id="motionPreviewToggle" type="checkbox" />Preview these settings on the
-              layer</label
-            >
-            <div class="button-grid">
-              <button id="applyLayerMotion">Apply to layer</button
-              ><button id="applyStrokeMotion">Apply to strokes</button
-              ><button id="clearLayerMotion">Clear layer motion</button
-              ><button id="resetMotion">Reset settings</button>
-            </div>
-            <p class="hint">
-              Choose a saved motion by name above, or build your own with Wiggle type and its
-              settings. Choosing a motion sets up new marks. To move existing artwork, preview it or
-              choose Apply to layer / Apply to strokes. Applying turns project motion on and resumes
-              it. Apply to strokes affects this layer in every frame. Texture crawl animates stamp
-              texture only.
-            </p>
-            <div class="button-grid">
-              <button id="pauseMotion">Pause live motion</button
-              ><button id="openMotionLibrary">Motion presets</button>
-            </div>
-          </div>
           <div id="classicControls">
-            <div class="segmented" id="motionPresets">
-              <button data-motion="gentle">Gentle</button
-              ><button data-motion="lively" class="active">Lively</button
-              ><button data-motion="wild">Wild</button>
-            </div>
-            <div class="control">
-              <label for="wiggle">Amount <output id="wiggleValue">3 px</output></label
-              ><input id="wiggle" type="range" min="0" max="12" step="0.5" value="3" />
-            </div>
-            <div class="control">
-              <label for="boil">Redraws per second <output id="boilValue">8</output></label
-              ><input id="boil" type="range" min="1" max="24" value="8" />
-            </div>
+            <div class="seg" id="motionPresets"><button data-motion="gentle">Gentle</button><button data-motion="lively" class="active">Lively</button><button data-motion="wild">Wild</button></div>
+            <label class="slide">Amount<input id="wiggle" type="range" min="0" max="12" step="0.5" value="3"><output id="wiggleValue" data-own="">3 px</output></label>
+            <label class="slide">Redraws each second<input id="boil" type="range" min="1" max="24" value="8"><output id="boilValue" data-own="">8</output></label>
           </div>
-          <label class="check"
-            ><input id="animateStroke" type="checkbox" checked />Give new strokes a wiggle</label
-          >
-        </section>
-        <section class="section" data-panel="layers">
-          <div class="section-title">
-            <span>Layers</span
-            ><button id="addLayer" class="icon" title="Add layer"><i data-icon="plus"></i></button>
-          </div>
-          <button id="importImage"><i data-icon="image"></i>Import image</button>
-          <p class="hint">Import on a separate layer, or add to the active layer.</p>
-          <div id="layers" class="layer-list"></div>
-          <div class="layer-actions">
-            <button id="layerUp" title="Move layer up">↑</button
-            ><button id="layerDown" title="Move layer down">↓</button
-            ><button
-              id="duplicateLayer"
-              title="Duplicate this layer and its artwork in every frame"
-            >
-              Duplicate</button
-            ><button id="renameLayer" title="Rename layer">Rename</button
-            ><button id="deleteLayer" title="Delete layer"><i data-icon="trash"></i></button>
-          </div>
-          <div class="layer-actions">
-            <button id="flipH" title="Flip current layer artwork horizontally">Flip ↔</button
-            ><button id="flipV" title="Flip current layer artwork vertically">Flip ↕</button
-            ><button id="clearLayer" title="Clear current layer in this frame">Clear</button>
-          </div>
-          <div class="control">
-            <label for="layerOpacity"
-              >Layer opacity <output id="layerOpacityValue">100%</output></label
-            ><input id="layerOpacity" type="range" min="0" max="100" value="100" />
-          </div>
-          <div class="paper-row">
-            <input type="color" id="paperColor" value="#fffdf9" aria-label="Paper colour" /><span
-              >Paper</span
-            ><label class="check" style="margin: 0 0 0 auto"
-              ><input type="checkbox" id="transparent" />Transparent</label
-            >
-          </div>
-        </section>
-        <section class="section" data-panel="layers">
-          <div class="section-title">Shading</div>
-          <label class="check"
-            ><input id="alphaLock" type="checkbox" />Lock this layer’s transparency</label
-          ><label class="field compact"
-            >Blend mode<select id="layerBlend">
+          <label class="check"><input id="motionPreviewToggle" type="checkbox">Preview on this layer</label>
+          <div class="acts"><button id="applyLayerMotion" class="btn main">Apply to layer</button><button id="applyStrokeMotion" class="btn">Apply to strokes</button><button id="clearLayerMotion" class="btn">Clear layer motion</button><button id="resetMotion" class="link">Reset</button></div>
+          <p class="help">New marks already use this. Apply moves artwork you have drawn, on this layer in every frame.</p>
+          <details id="motionPresetCard"><summary>Motion presets</summary>
+            <label>Preset<select id="savedMotion">
+                <option value="">Your current setup</option>
+              </select></label>
+            <p id="savedMotionStatus" class="help" aria-live="polite"></p>
+            <div class="acts"><button id="openMotionLibrary" class="btn">Save and manage…</button></div>
+          </details>
+          <label class="check"><input id="animateStroke" type="checkbox" checked="">Wiggle new marks</label>
+          <div class="acts"><button id="pauseMotion" class="btn">Pause live motion</button></div>
+        </div>
+      </section>
+
+      <!-- LAYERS -->
+      <section data-panel="layers">
+        <div class="head"><h2>Layers</h2><div class="icons"><button id="importImage" class="sq" title="Add an image…" aria-label="Add an image"><i data-icon="image"></i></button><button id="addLayer" class="sq" title="Add a layer" aria-label="Add a layer"><i data-icon="plus"></i></button></div></div>
+        <div id="layers" class="layer-list"></div>
+        <div class="icons spread">
+          <button id="layerUp" class="sq" title="Move forward" aria-label="Move layer forward"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          <button id="layerDown" class="sq" title="Move back" aria-label="Move layer back"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+          <button id="duplicateLayer" class="sq" title="Duplicate this layer in every frame" aria-label="Duplicate layer"><i data-icon="copy"></i></button>
+          <button id="renameLayer" class="sq" title="Rename" aria-label="Rename layer"><i data-icon="pencil"></i></button>
+          <button id="flipH" class="sq" title="Flip across" aria-label="Flip layer artwork horizontally"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z"/></svg></button>
+          <button id="flipV" class="sq" title="Flip down" aria-label="Flip layer artwork vertically"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h18M7 8 17 3v5zM7 16l10 5v-5z"/></svg></button>
+          <button id="deleteLayer" class="sq" title="Delete layer" aria-label="Delete layer"><i data-icon="trash"></i></button>
+        </div>
+        <label class="slide">Opacity<input id="layerOpacity" type="range" min="0" max="100" value="100"><output id="layerOpacityValue" data-own="">100%</output></label>
+        <label>Blend<select id="layerBlend">
               <option value="source-over">Normal</option>
               <option value="multiply">Multiply</option>
               <option value="screen">Screen</option>
               <option value="overlay">Overlay</option>
               <option value="darken">Darken</option>
               <option value="lighten">Lighten</option>
-            </select></label
-          ><label class="field compact"
-            >Clip inside<select id="clipBase">
+            </select></label>
+        <label class="check"><input id="alphaLock" type="checkbox">Only draw on existing marks</label>
+        <button id="clearLayer" class="link" title="Clears the current layer in this frame">Clear this layer here</button>
+        <details id="shadingCard" open><summary>Shading</summary>
+          <button id="newClipLayer" class="btn wide" title="Adds a layer that stays inside the shapes below it">Add a shading layer</button>
+          <div class="shade-palette">
+            <label>Base<input id="shadeBase" type="color" value="#e6a372"><button id="pickBase">Use</button></label>
+            <label>Shadow<input id="shadeShadow" type="color" value="#805c73"><button id="pickShadow">Use</button></label>
+            <label>Light<input id="shadeLight" type="color" value="#ffebae"><button id="pickLight">Use</button></label>
+          </div>
+          <div class="acts"><button id="celBrush" class="btn">Hard edge</button><button id="hatchBrush" class="btn">Hatching</button><button id="ditherBrush" class="btn">Dither</button></div>
+          <label>Stay inside<select id="clipBase">
               <option value="">No clipping</option>
-            </select></label
-          ><label class="check"
-            ><input id="followMotion" type="checkbox" checked />Follow base layer motion</label
-          ><button id="newClipLayer" class="full-width">Add shading layer</button
-          ><label class="field compact"
-            >Fill boundaries<select id="fillReference">
+            </select></label>
+          <label class="check"><input id="followMotion" type="checkbox" checked="">Move with that layer</label>
+          <label>Fill stops at<select id="fillReference">
               <option value="layer">Active layer</option>
               <option value="visible">All visible artwork</option>
-            </select></label
-          >
-          <p class="hint">
-            Alpha lock affects new marks. A clipping layer keeps shading inside its base layer.
-          </p>
-          <p class="hint">
-            Base is the main colour, Shadow is the darker shade, and Light is the highlight. Choose
-            a colour, then Use to draw with it. These swatches do not recolour existing artwork. Add
-            a shading layer to keep new shadows inside your base shape.
-          </p>
-          <div class="shade-palette">
-            <label
-              >Base<input id="shadeBase" type="color" value="#e6a372" /><button id="pickBase">
-                Use
-              </button></label
-            ><label
-              >Shadow<input id="shadeShadow" type="color" value="#805c73" /><button id="pickShadow">
-                Use
-              </button></label
-            ><label
-              >Light<input id="shadeLight" type="color" value="#ffebae" /><button id="pickLight">
-                Use
-              </button></label
-            >
-          </div>
-          <div class="button-grid">
-            <button id="celBrush">Hard shading</button><button id="hatchBrush">Hatching</button
-            ><button id="ditherBrush">Pixel dither</button>
-          </div>
-        </section>
-        <section class="section" data-panel="edit">
-          <div class="section-title">Selection &amp; transform</div>
-          <div class="button-grid">
-            <button id="selectRectangle">Rectangle (U)</button
-            ><button id="selectLasso">Lasso (K)</button>
-          </div>
-          <p id="selectionStatus" class="hint">Draw around part of the active layer.</p>
-          <div class="button-grid">
-            <button id="selectionCopy">Copy</button><button id="selectionCut">Cut</button
-            ><button id="selectionPaste">Paste</button><button id="selectionDelete">Delete</button
-            ><button id="selectionClear">Deselect</button>
-          </div>
-          <details>
-            <summary>Transform selected artwork</summary>
-            <p class="hint">
-              Moving, copying and transforming keep the original marks and their animation. Motion
-              resumes after you drop the selection. The selection edge clips its contents.
-            </p>
-            <div class="number-grid">
-              <label
-                >Scale %<input
-                  id="selectionScale"
-                  type="number"
-                  min="10"
-                  max="400"
-                  value="100" /></label
-              ><label
-                >Angle °<input
-                  id="selectionAngle"
-                  type="number"
-                  min="-180"
-                  max="180"
-                  value="0" /></label
-              ><label
-                >Move across<input
-                  id="selectionX"
-                  type="number"
-                  min="-2048"
-                  max="2048"
-                  value="0" /></label
-              ><label
-                >Move down<input id="selectionY" type="number" min="-2048" max="2048" value="0"
-              /></label>
-            </div>
-            <button id="selectionTransform" class="full-width">Apply transform</button>
-          </details>
-        </section>
-        <section class="section" data-panel="edit">
-          <div class="section-title">Drawing aids</div>
-          <label class="field compact"
-            >Canvas guides<select id="guideMode">
+            </select></label>
+        </details>
+      </section>
+
+      <!-- ARRANGE -->
+      <section data-panel="edit">
+        <h2>Arrange</h2>
+        <div class="seg"><button id="selectRectangle" title="Rectangle selection (U)">Box</button><button id="selectLasso" title="Lasso selection (K)">Lasso</button></div>
+        <p id="selectionStatus" class="help">Draw around part of the active layer.</p>
+        <div class="acts"><button id="selectionCopy" class="btn">Copy</button><button id="selectionCut" class="btn">Cut</button><button id="selectionPaste" class="btn">Paste</button><button id="selectionDelete" class="btn">Delete</button><button id="selectionClear" class="btn">Deselect</button></div>
+        <details id="moveCard"><summary>Move by numbers</summary>
+          <label data-unit="%">Size<input id="selectionScale" type="number" min="10" max="400" value="100"/></label>
+          <label data-unit="°">Turn<input id="selectionAngle" type="number" min="-180" max="180" value="0"/></label>
+          <label data-unit="px" >Across<input id="selectionX" data-soft="-500,500" type="number" min="-2048" max="2048" value="0"/></label>
+          <label data-unit="px">Down<input id="selectionY" data-soft="-500,500" type="number" min="-2048" max="2048" value="0"/></label>
+          <button id="selectionTransform" class="btn wide">Apply</button>
+        </details>
+        <details id="motifCard" open><summary>Motifs</summary>
+          <p class="help">Keep a drawing or little animation, then place it in any project.</p>
+          <div class="acts"><button id="waMotifs" class="btn">My motifs…</button><button id="waKeepMotif" class="btn">Keep this layer…</button></div>
+        </details>
+        <details id="guideCard" open><summary>Guides</summary>
+          <label>Show<select id="guideMode">
               <option value="none">Off</option>
               <option value="grid">Grid</option>
               <option value="arc">Arc with equal time steps</option>
@@ -769,425 +396,176 @@ See the Credits and Notices included with this suite.
               <option value="isometric">Isometric grid</option>
               <option value="perspective">One-point perspective</option>
               <option value="pixels">Pixel grid (zoom in)</option>
-            </select></label
-          >
+            </select></label>
           <div id="gridControls" class="hidden">
-            <div class="control">
-              <label for="gridWidth">Cell width (px)<output id="gridWidthValue">40</output></label
-              ><input id="gridWidth" type="range" min="8" max="256" value="40" step="1" />
-            </div>
-            <div class="control">
-              <label for="gridHeight"
-                >Cell height (px)<output id="gridHeightValue">40</output></label
-              ><input id="gridHeight" type="range" min="8" max="256" value="40" step="1" />
-            </div>
-            <div class="control">
-              <label for="gridX">Offset across (px)<output id="gridXValue">0</output></label
-              ><input id="gridX" type="range" min="0" max="256" value="0" step="1" />
-            </div>
-            <div class="control">
-              <label for="gridY">Offset down (px)<output id="gridYValue">0</output></label
-              ><input id="gridY" type="range" min="0" max="256" value="0" step="1" />
-            </div>
-            <div class="control">
-              <label for="gridMajor"
-                >Strong line every (cells)<output id="gridMajorValue">4</output></label
-              ><input id="gridMajor" type="range" min="1" max="10" value="4" step="1" />
-            </div>
-            <button id="resetGrid" class="full-width">Reset grid</button>
-            <p class="hint">A visual guide only. It does not snap or move your drawing.</p>
+            <label class="slide">Cell width<input id="gridWidth" type="range" min="8" max="256" value="40" step="1"><output id="gridWidthValue" data-own="" data-unit="px">40</output></label>
+            <label class="slide">Cell height<input id="gridHeight" type="range" min="8" max="256" value="40" step="1"><output id="gridHeightValue" data-own="" data-unit="px">40</output></label>
+            <label class="slide">Offset across<input id="gridX" type="range" min="0" max="256" value="0" step="1"><output id="gridXValue" data-own="" data-unit="px">0</output></label>
+            <label class="slide">Offset down<input id="gridY" type="range" min="0" max="256" value="0" step="1"><output id="gridYValue" data-own="" data-unit="px">0</output></label>
+            <label class="slide">Strong line every<input id="gridMajor" type="range" min="1" max="10" value="4" step="1"><output id="gridMajorValue" data-own="">4</output></label>
+            <button id="resetGrid" class="link">Reset grid</button>
+            <p class="help">A visual guide only. It does not snap or move your drawing.</p>
           </div>
-          <p id="guideHint" class="hint"></p>
+          <p id="guideHint" class="help"></p>
           <div id="perspectiveControls" class="hidden">
-            <div class="control">
-              <label for="vanishX"
-                >Vanishing point across (%)<output id="vanishXValue">50</output></label
-              ><input id="vanishX" type="range" min="0" max="100" value="50" step="1" />
-            </div>
-            <div class="control">
-              <label for="vanishY">Horizon down (%)<output id="vanishYValue">45</output></label
-              ><input id="vanishY" type="range" min="0" max="100" value="45" step="1" />
-            </div>
-            <button id="resetPerspective" class="full-width">Reset perspective</button>
+            <label class="slide">Vanishing point across<input id="vanishX" type="range" min="0" max="100" value="50" step="1"><output id="vanishXValue" data-own="" data-unit="%">50</output></label>
+            <label class="slide">Horizon down<input id="vanishY" type="range" min="0" max="100" value="45" step="1"><output id="vanishYValue" data-own="" data-unit="%">45</output></label>
+            <button id="resetPerspective" class="link">Reset perspective</button>
           </div>
           <div id="arcControls" class="hidden">
-            <div class="control">
-              <label for="arcX">Centre across (%)<output id="arcXValue">50</output></label
-              ><input id="arcX" type="range" min="0" max="100" value="50" step="1" />
-            </div>
-            <div class="control">
-              <label for="arcY">Baseline down (%)<output id="arcYValue">80</output></label
-              ><input id="arcY" type="range" min="0" max="100" value="80" step="1" />
-            </div>
-            <div class="control">
-              <label for="arcWidth">Arc width (%)<output id="arcWidthValue">76</output></label
-              ><input id="arcWidth" type="range" min="10" max="180" value="76" step="1" />
-            </div>
-            <div class="control">
-              <label for="arcHeight">Arc rise (%)<output id="arcHeightValue">50</output></label
-              ><input id="arcHeight" type="range" min="-80" max="80" value="50" step="1" />
-            </div>
-            <div class="control">
-              <label for="arcSteps">Timing intervals<output id="arcStepsValue">12</output></label
-              ><input id="arcSteps" type="range" min="2" max="24" value="12" step="1" />
-            </div>
-            <button id="resetArc" class="full-width">Reset arc</button>
-            <p class="hint">
+            <label class="slide">Centre across<input id="arcX" type="range" min="0" max="100" value="50" step="1"><output id="arcXValue" data-own="" data-unit="%">50</output></label>
+            <label class="slide">Baseline down<input id="arcY" type="range" min="0" max="100" value="80" step="1"><output id="arcYValue" data-own="" data-unit="%">80</output></label>
+            <label class="slide">Arc width<input id="arcWidth" type="range" min="10" max="180" value="76" step="1"><output id="arcWidthValue" data-own="" data-unit="%">76</output></label>
+            <label class="slide">Arc rise<input id="arcHeight" type="range" min="-80" max="80" value="50" step="1"><output id="arcHeightValue" data-own="" data-unit="%">50</output></label>
+            <label class="slide">Timing intervals<input id="arcSteps" type="range" min="2" max="24" value="12" step="1"><output id="arcStepsValue" data-own="">12</output></label>
+            <button id="resetArc" class="link">Reset arc</button>
+            <p class="help">
               These controls position a guide only. They do not move or animate your drawing.
             </p>
           </div>
-          <p class="hint">
-            Mouse: choose Pan (H) and drag, or drag with the middle button. Use the mouse wheel to
-            zoom and 0 to fit the canvas.
-          </p>
-          <details>
-            <summary>Touchscreen and pen</summary>
-            <label class="check"
-              ><input id="touchDraw" type="checkbox" checked />Draw with one finger</label
-            >
-            <p class="hint">
-              On a touchscreen, two fingers pan and zoom. Turn off finger drawing to pan with one
-              finger while using a pen. These settings do not affect mouse input.
-            </p>
-          </details>
-          <p class="hint">Guides are never exported.</p>
-          <div class="button-grid">
-            <button id="copyFrameArt">Copy frame artwork</button
-            ><button id="pasteFrameArt">Paste frame artwork</button
-            ><button id="saveCheckpoint">Save snapshot</button
-            ><button id="openRecovery">Recovery snapshots</button>
-          </div>
-        </section>
-      </aside>
-      <section class="timeline" aria-label="Animation timeline">
-        <div class="timeline-header">
-          <button id="playBtn" class="primary icon" title="Play / pause (Space)">
-            <i data-icon="play"></i></button
-          ><span class="eyebrow flipbook-label">Flipbook</span>
-          <div class="row">
-            <input
-              id="fps"
-              class="fps-input"
-              type="number"
-              min="1"
-              max="24"
-              value="8"
-              aria-label="Frames per second"
-            /><label for="fps">fps</label
-            ><select id="loopMode" aria-label="Playback mode">
-              <option value="loop">Loop</option>
-              <option value="pingpong">Ping-pong</option><option value="reverse">Reverse</option>
-            </select>
-          </div>
-          <div class="spacer"></div>
-          <button id="onionBtn" title="Onion skin (O)" aria-pressed="false">
-            <i data-icon="onion"></i><span class="minor">Onion</span></button
-          ><button
-            id="onionSettingsBtn"
-            class="icon"
-            title="Onion skin settings: before and after frames"
-            aria-label="Onion skin settings"
-          >
-            <i data-icon="onionSettings"></i></button
-          ><button id="duplicateFrame" class="icon" title="Duplicate frame (D)">
-            <i data-icon="copy"></i></button
-          ><button
-            id="frameOptions"
-            class="icon"
-            title="Frame timing and order"
-            aria-label="Frame timing and order"
-          >
-            <i data-icon="frameTiming"></i></button
-          ><button id="deleteFrame" class="icon" title="Delete current frame">
-            <i data-icon="trash"></i>
-          </button>
-        </div>
-        <div id="frames" class="frames"></div>
+          <p class="help">Guides are never exported.</p>
+        </details>
+        <details id="touchCard"><summary>Touch and pen</summary>
+          <label class="check"><input id="touchDraw" type="checkbox" checked="">Draw with one finger</label>
+          <p class="help">Two fingers always pan and zoom. Turn this off when your palm leaves marks.</p>
+        </details>
+        <div class="acts"><button id="saveCheckpoint" class="btn">Save a snapshot</button></div>
       </section>
-    </main>
-    <dialog id="importImageDialog">
+    </aside>
+    <dialog id="importImageDialog" class="fields">
       <h2>Add an image</h2>
       <p>
         Import PNG, JPEG, WebP or GIF. Images fit inside the canvas. Animated GIFs import as a still
         image.
       </p>
-      <label class="field"
-        >Place image on<select id="imageDestination">
+      <label>Place image on<select id="imageDestination">
           <option value="new">A new layer</option>
           <option value="active">The active layer</option>
-        </select></label
-      >
-      <p class="hint">
+        </select></label>
+      <p class="help">
         A new layer lets you move, hide or animate the image separately. It appears in the current
         frame.
       </p>
-      <div class="dialog-actions">
-        <button data-close>Cancel</button
-        ><button id="chooseImage" class="primary">Choose image</button>
+      <div class="acts">
+        <button data-close="">Cancel</button><button id="chooseImage" class="primary">Choose image</button>
       </div>
     </dialog>
-    <input id="tipInput" type="file" accept="image/png" hidden /><input
-      id="presetInput"
-      type="file"
-      accept=".jagopresets,.json"
-      hidden
-    />
-    <dialog id="brushPackDialog">
+    <input id="tipInput" type="file" accept="image/png" hidden="">
+    <input id="presetInput" type="file" accept=".jagopresets,.json" hidden="">
+    <dialog id="brushPackDialog" class="fields">
       <h2>Make your own brush pack</h2>
       <p>
         A stamp is a small shape or image you can paint with. For example, turn a drawn star into a
         stamp, then click to place one star or drag to paint a trail of stars.
       </p>
       <ol class="brush-pack-steps">
-        <li>
-          <strong>Create a stamp.</strong> Draw a small mark, then use Rectangle selection or Lasso
-          to select it on its layer. Open
-          <strong>Draw &gt; Stamp brushes &gt; Edit brush</strong> and choose
-          <strong>Create stamp from selection</strong>. Or choose
-          <strong>Import stamp image</strong> to use a PNG. A transparent background avoids a box
-          around the stamp.
-        </li>
-        <li>
-          <strong>Try it out.</strong> Choose your stamp from <strong>Brush</strong>. Adjust size,
-          spacing and colour, then click <strong>Use stamp brush (J)</strong> and draw. Spacing
-          controls the gaps between repeated marks.
-        </li>
-        <li>
-          <strong>Save the setup.</strong> Open <strong>Stamp presets</strong>, enter a name and
-          choose <strong>Save stamp preset</strong>. A preset remembers the stamp image and settings
-          shown in the dialog. It saves that stamp setup even if you last used a normal pen.
-        </li>
-        <li>
-          <strong>Make a pack.</strong> Repeat for any other stamps, then choose
-          <strong>Export library</strong> in Stamp presets. This downloads all your saved stamp and
-          motion presets as one .jagopresets file, including the custom stamp images they use.
-        </li>
-        <li>
-          <strong>Share or reload it.</strong> Use <strong>Import library</strong> in Stamp presets
-          once. All brushes are then available under <strong>Brush</strong> in Draw, and motions
-          under <strong>Motion preset</strong> in Motion. Choose a name to use its settings.
-        </li>
+        <li><strong>Make a stamp.</strong> Draw a small mark and select it with Box or Lasso. In Draw, choose the stamp brush, open <strong>Make your own stamp</strong> and choose <strong>From the selection</strong>. <strong>From a file</strong> uses a PNG; a transparent background avoids a box around it.</li>
+        <li><strong>Try it.</strong> Click for one mark, or drag for a trail. Spacing sets the gaps.</li>
+        <li><strong>Save it.</strong> Choose <strong>Save as preset</strong>. A preset keeps the image, colour, size and settings.</li>
+        <li><strong>Share it.</strong> Open <strong>Presets</strong> and choose <strong>Export library</strong>. The .jagopresets file holds all your stamp and motion presets with their images. <strong>Import library</strong> loads one.</li>
       </ol>
-      <p class="hint">
-        Creating a stamp captures a still image, without its animation. Save movement separately
-        with Save motion preset. Custom stamp images fit inside 128 × 128 pixels. A project holds 24
-        custom images; a library holds 30 stamp and 30 motion presets. Export a backup to keep or
-        share. Use marks you own or have permission to share.
+      <p class="help">
+        A stamp is a still picture, so save its movement separately as a motion preset. Stamps fit inside 128 × 128 pixels. A project holds 24 of your own stamps; the library holds 30 stamp and 30 motion presets. Use marks you own or have permission to share.
       </p>
-      <div class="dialog-actions"><button data-close>Done</button></div>
+      <div class="acts"><button data-close="">Done</button></div>
     </dialog>
-    <dialog id="saveStampAsDialog">
+    <dialog id="saveStampAsDialog" class="fields">
       <h2>Save as new preset</h2>
       <p>
         Keep this stamp image, colour, size and other brush settings as your own preset. The
         original stays unchanged.
       </p>
-      <label class="field"
-        >Preset name<input id="saveStampAsName" type="text" maxlength="50" autocomplete="off"
-      /></label>
-      <p id="saveStampAsError" class="hint" role="alert"></p>
-      <div class="dialog-actions">
-        <button data-close>Cancel</button
-        ><button id="confirmSaveStampAs" class="primary">Save preset</button>
+      <label>Preset name<input id="saveStampAsName" type="text" maxlength="50" autocomplete="off"></label>
+      <p id="saveStampAsError" class="help" role="alert"></p>
+      <div class="acts">
+        <button data-close="">Cancel</button><button id="confirmSaveStampAs" class="primary">Save preset</button>
       </div>
     </dialog>
-    <dialog id="libraryDialog">
-      <h2>Stamp &amp; motion presets</h2>
-      <p>
-        Import a pack once. All its brushes appear in <strong>Brush</strong> in Draw, and its
-        motions appear in <strong>Motion preset</strong> in Motion. Choose one to use it. Images are
-        included automatically when needed; there is no separate add-to-project step.
-      </p>
-      <p>
-        Save stamp preset keeps the stamp image and settings shown below, even when a normal pen is
-        selected. Save motion preset keeps the current movement setup. Export library backs up all
-        your saved presets.
-      </p>
-      <p id="stampPresetSummary" class="hint"></p>
-      <label class="field"
-        >Preset name<input
-          id="presetName"
-          type="text"
-          maxlength="50"
-          placeholder="My stipple stamp"
-      /></label>
-      <div class="button-grid">
-        <button id="saveBrushPreset">Save stamp preset</button
-        ><button id="saveMotionPreset">Save motion preset</button>
+    <dialog id="libraryDialog" class="fields">
+      <h2>Presets</h2>
+      <p>Stamp presets appear under Stamp in Draw, and motion presets under Preset in Motion. Import a pack once and choose any of its presets there.</p>
+      <p id="stampPresetSummary" class="help"></p>
+      <label>Preset name<input id="presetName" type="text" maxlength="50" placeholder="My stipple stamp"></label>
+      <div class="acts">
+        <button id="saveBrushPreset">Save stamp preset</button><button id="saveMotionPreset">Save motion preset</button>
       </div>
-      <div class="button-grid">
-        <button id="selectImportedPresets">Select imported</button
-        ><button id="clearPresetSelection">Clear selection</button
-        ><button id="deleteSelectedPresets" disabled>Delete selected</button
-        ><button id="undoPresetRemoval" disabled>Undo removal</button>
+      <div class="acts">
+        <button id="selectImportedPresets">Select imported</button><button id="clearPresetSelection">Clear selection</button><button id="deleteSelectedPresets" disabled="">Delete selected</button><button id="undoPresetRemoval" disabled="">Undo removal</button>
       </div>
-      <p class="hint">
+      <p class="help">
         Tick presets to remove them together. Removing presets does not remove images or marks from
         saved drawings. Earlier presets have no recorded origin. Reimporting their pack moves
         matching entries into Imported without adding duplicates.
       </p>
       <div id="presetList" class="preset-list"></div>
-      <div class="button-grid">
-        <button id="exportPresets">Export library</button
-        ><button id="importPresets">Import library</button>
+      <div class="acts">
+        <button id="exportPresets">Export library</button><button id="importPresets">Import library</button>
       </div>
-      <div class="dialog-actions"><button data-close>Done</button></div>
+      <div class="acts"><button data-close="">Done</button></div>
     </dialog>
-    <dialog id="recoveryDialog">
+    <dialog id="recoveryDialog" class="fields">
       <h2>Recovery snapshots</h2>
       <p>Up to three recent local snapshots. Save a project file for a lasting backup.</p>
       <div id="recoveryList" class="preset-list"></div>
-      <div class="dialog-actions"><button data-close>Done</button></div>
+      <div class="acts"><button data-close="">Done</button></div>
     </dialog>
     <div id="toast" class="toast" role="status"></div>
-    <input id="fileInput" type="file" accept=".jago,.json" hidden /><input
-      id="imageInput"
-      type="file"
-      accept="image/png,image/jpeg,image/webp,image/gif"
-      hidden
-    />
-    <dialog id="onionDialog">
+    <input id="fileInput" type="file" accept=".jago,.json" hidden="">
+    <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden="">
+    <dialog id="onionDialog" class="fields">
       <h2>Onion skin</h2>
       <p>
         See neighbouring drawing frames while you work. Earlier frames are pink; later frames are
         blue.
       </p>
-      <label class="check"><input id="onionEnabled" type="checkbox" />Show onion skin</label>
-      <div class="control">
-        <label for="onionBefore">Frames before<output id="onionBeforeValue">1</output></label
-        ><input id="onionBefore" type="range" min="0" max="8" value="1" />
-      </div>
-      <div class="control">
-        <label for="onionAfter">Frames after<output id="onionAfterValue">1</output></label
-        ><input id="onionAfter" type="range" min="0" max="8" value="1" />
-      </div>
-      <div class="control">
-        <label for="onionOpacity">Onion opacity (%)<output id="onionOpacityValue">20</output></label
-        ><input id="onionOpacity" type="range" min="5" max="80" value="20" />
-      </div>
-      <label class="check"
-        ><input id="onionFade" type="checkbox" checked />Fade frames further away</label
-      ><label class="check"
-        ><input id="onionOriginal" type="checkbox" />Use original artwork colours</label
-      >
+      <label class="check"><input id="onionEnabled" type="checkbox">Show onion skin</label>
+      <label class="slide">Frames before<input id="onionBefore" type="range" min="0" max="8" value="1"><output id="onionBeforeValue" data-own="">1</output></label>
+      <label class="slide">Frames after<input id="onionAfter" type="range" min="0" max="8" value="1"><output id="onionAfterValue" data-own="">1</output></label>
+      <label class="slide">Onion opacity<input id="onionOpacity" type="range" min="5" max="80" value="20"><output id="onionOpacityValue" data-own="" data-unit="%">20</output></label>
+      <label class="check"><input id="onionFade" type="checkbox" checked="">Fade frames further away</label><label class="check"><input id="onionOriginal" type="checkbox">Use original artwork colours</label>
       <label class="check"><input id="onionWrap" type="checkbox">Wrap at animation section ends</label><label class="check"><input id="onionActiveOnly" type="checkbox">Show only the active layer</label>
-      <p class="hint">
+      <p class="help">
         Closer frames are stronger when fading is on. Wrap optionally joins the end to the beginning. Active layer helps keep backgrounds out of your guides. These guides
         are hidden during playback and never exported.
       </p>
-      <div class="dialog-actions">
-        <button id="resetOnion">Reset defaults</button><button data-close>Done</button>
+      <div class="acts">
+        <button id="resetOnion">Reset defaults</button><button data-close="">Done</button>
       </div>
     </dialog>
     <dialog id="colourDialog" aria-labelledby="colourPickerTitle" aria-modal="false">
       <div class="colour-heading">
         <h2 id="colourPickerTitle">Ink colour</h2>
-        <button
-          id="expandColour"
-          title="Larger colour picker"
-          aria-label="Larger colour picker"
-          aria-expanded="false"
-          >⤢</button
-        >
-        <button id="closeColour" title="Close colour picker" aria-label="Close colour picker"
-          >×</button
-        >
+        <button id="expandColour" title="Larger colour picker" aria-label="Larger colour picker" aria-expanded="false">⤢</button>
+        <button id="closeColour" title="Close colour picker" aria-label="Close colour picker">×</button>
       </div>
-      <canvas
-        id="colourWheel"
-        width="256"
-        height="256"
-        role="img"
-        aria-label="Colour wheel: choose a hue around the ring and a shade in the square. RGB and hue controls are below."
-      ></canvas>
-      <div class="colour-hex"
-        ><i id="colourNew" aria-hidden="true"></i
-        ><label
-          >Hex
-          <input
-            id="colourHex"
-            type="text"
-            maxlength="7"
-            spellcheck="false"
-            autocomplete="off"
-            value="#000000" /></label
-      ></div>
+      <canvas id="colourWheel" width="256" height="256" role="img" aria-label="Colour wheel: choose a hue around the ring and a shade in the square. RGB and hue controls are below."></canvas>
+      <div class="colour-hex"><i id="colourNew" aria-hidden="true"></i><label>Hex
+          <input id="colourHex" type="text" maxlength="7" spellcheck="false" autocomplete="off" value="#000000"></label></div>
       <div class="colour-rgb">
-        <label
-          >R<input id="colourR" type="number" min="0" max="255" step="1" aria-label="Red"
-        /></label>
-        <label
-          >G<input id="colourG" type="number" min="0" max="255" step="1" aria-label="Green"
-        /></label>
-        <label
-          >B<input id="colourB" type="number" min="0" max="255" step="1" aria-label="Blue"
-        /></label>
+        <label>R<input id="colourR" type="number" min="0" max="255" step="1" aria-label="Red"></label>
+        <label>G<input id="colourG" type="number" min="0" max="255" step="1" aria-label="Green"></label>
+        <label>B<input id="colourB" type="number" min="0" max="255" step="1" aria-label="Blue"></label>
       </div>
-      <details id="colourSliders"
-        ><summary>Hue, saturation &amp; brightness</summary>
-        <label class="colour-range"
-          >Hue <output id="colourHueValue"></output
-          ><input id="colourHue" type="range" min="0" max="359" value="0"
-        /></label>
-        <label class="colour-range"
-          >Saturation <output id="colourSaturationValue"></output
-          ><input id="colourSaturation" type="range" min="0" max="100" value="0"
-        /></label>
-        <label class="colour-range"
-          >Brightness <output id="colourBrightnessValue"></output
-          ><input id="colourBrightness" type="range" min="0" max="100" value="0"
-        /></label>
+      <details id="colourSliders"><summary>Hue, saturation &amp; brightness</summary>
+        <label class="colour-range">Hue <output id="colourHueValue"></output><input id="colourHue" type="range" min="0" max="359" value="0"></label>
+        <label class="colour-range">Saturation <output id="colourSaturationValue"></output><input id="colourSaturation" type="range" min="0" max="100" value="0"></label>
+        <label class="colour-range">Brightness <output id="colourBrightnessValue"></output><input id="colourBrightness" type="range" min="0" max="100" value="0"></label>
       </details>
-      <p id="colourPickerError" class="hint" role="alert"></p>
-      <p class="hint colour-help">Changes apply as you pick. Keep drawing!</p>
+      <p id="colourPickerError" class="help" role="alert"></p>
+      <p class="help colour-help">Changes apply as you pick. Keep drawing!</p>
     </dialog>
-    <dialog id="resizePaperDialog"
-      ><h2>A little more room.</h2>
-      <label class="field"
-        >Canvas size<select id="resizePaperPreset"
-          ><option value="960,640">Landscape · 960 × 640</option
-          ><option value="800,800">Square · 800 × 800</option
-          ><option value="640,960">Portrait · 640 × 960</option
-          ><option value="1280,720">Wide · 1280 × 720</option
-          ><option value="1920,1080">Full HD · 1920 × 1080</option
-          ><option value="1440,1440">Large square · 1440 × 1440</option
-          ><option value="1080,1920">Tall HD · 1080 × 1920</option
-          ><option value="512,342">Compact · 512 × 342</option
-          ><option value="32,32">Tiny pixels · 32 × 32</option
-          ><option value="64,64">Small pixels · 64 × 64</option
-          ><option value="128,128">Pixel square · 128 × 128</option
-          ><option value="256,144">Pixel widescreen · 256 × 144</option
-          ><option value="256,256">Large pixels · 256 × 256</option
-          ><option value="custom">Your own size</option></select
-        ></label
-      >
-      <div class="row"
-        ><label class="field"
-          >Width<input id="resizePaperWidth" type="number" min="16" max="2048" /></label
-        ><label class="field"
-          >Height<input id="resizePaperHeight" type="number" min="16" max="2048" /></label
-      ></div>
-      <label class="field"
-        >Keep artwork<select id="resizePaperAnchor"
-          ><option value="centre">Centred on the page</option
-          ><option value="corner">At the top left</option></select
-        ></label
-      >
-      <p class="hint"
-        >Changes the paper across every frame. Marks keep their size, layers and motion. Artwork
+    <dialog id="resizePaperDialog" class="fields"><h2>A little more room.</h2>
+      <label>Canvas size<select id="resizePaperPreset"><option value="960,640">Landscape · 960 × 640</option><option value="800,800">Square · 800 × 800</option><option value="640,960">Portrait · 640 × 960</option><option value="1280,720">Wide · 1280 × 720</option><option value="1920,1080">Full HD · 1920 × 1080</option><option value="1440,1440">Large square · 1440 × 1440</option><option value="1080,1920">Tall HD · 1080 × 1920</option><option value="512,342">Compact · 512 × 342</option><option value="32,32">Tiny pixels · 32 × 32</option><option value="64,64">Small pixels · 64 × 64</option><option value="128,128">Pixel square · 128 × 128</option><option value="256,144">Pixel widescreen · 256 × 144</option><option value="256,256">Large pixels · 256 × 256</option><option value="custom">Your own size</option></select></label>
+      <div class="row"><label>Width<input id="resizePaperWidth" type="number" min="16" max="2048"></label><label>Height<input id="resizePaperHeight" type="number" min="16" max="2048"></label></div>
+      <label>Keep artwork<select id="resizePaperAnchor"><option value="centre">Centred on the page</option><option value="corner">At the top left</option></select></label>
+      <p class="help">Changes the paper across every frame. Marks keep their size, layers and motion. Artwork
         beyond the edge stays in the project, so you can reveal it again by enlarging the paper.
-        Undo restores the previous page.</p
-      >
-      <div class="dialog-actions"
-        ><button data-close>Cancel</button
-        ><button id="resizePaperApply" class="primary">Resize paper</button></div
-      ></dialog
-    >
-    <dialog id="newDialog">
+        Undo restores the previous page.</p>
+      <div class="acts"><button data-close="">Cancel</button><button id="resizePaperApply" class="primary">Resize paper</button></div></dialog>
+    <dialog id="newDialog" class="fields">
       <h2>Fresh paper.</h2>
       <p>Save your current project first if you want to keep it.</p>
-      <label class="field"
-        >Canvas size<select id="canvasSize">
+      <label>Canvas size<select id="canvasSize">
           <option value="960,640">Landscape · 960 × 640</option>
           <option value="800,800">Square · 800 × 800</option>
           <option value="640,960">Portrait · 640 × 960</option>
@@ -1203,223 +581,116 @@ See the Credits and Notices included with this suite.
             <option value="256,144">Pixel widescreen · 256 × 144</option>
             <option value="256,256">Large pixels · 256 × 256</option>
           </optgroup>
-        </select></label
-      ><label class="field"
-        >Drawing style<select id="newStyle">
+        </select></label><label>Drawing style<select id="newStyle">
           <option value="smooth">Smooth</option>
           <option value="pixel">Pixel look</option>
           <option value="nativePixel">Pixel art canvas · 1 px grid</option>
-        </select></label
-      >
-      <label class="field hidden" id="newPixelField"
-        >Pixel block size<select id="newPixelSize"
-          ><option value="1">1 px</option>
+        </select></label>
+      <label class="hidden" id="newPixelField">Pixel block size<select id="newPixelSize"><option value="1">1 px</option>
           <option value="2">2 px</option>
           <option value="3">3 px</option>
-          <option value="4" selected>4 px</option>
+          <option value="4" selected="">4 px</option>
           <option value="6">6 px</option>
           <option value="8">8 px</option>
-          <option value="12">12 px</option></select
-        ></label
-      >
-      <p id="newCanvasHint" class="hint">
+          <option value="12">12 px</option></select></label>
+      <p id="newCanvasHint" class="help">
         Pixel art canvases use real canvas pixels, crisp edges and a 1 px pen. Motion moves through
         whole pixels. Existing drawings stay unchanged.
       </p>
-      <label class="field"
-        >Start with<select id="starter">
+      <label>Start with<select id="starter">
           <option value="blank">A blank canvas</option>
           <option value="demo">Bouncing ball · pencil animation study</option>
-        </select></label
-      >
-      <div class="dialog-actions">
-        <button data-close>Cancel</button
-        ><button id="createProject" class="primary">Create drawing</button>
+        </select></label>
+      <div class="acts">
+        <button data-close="">Cancel</button><button id="createProject" class="primary">Create drawing</button>
       </div>
     </dialog>
-    <dialog id="exportDialog">
+    <dialog id="exportDialog" class="fields">
       <h2>Let it out into the world.</h2>
       <p id="exportSummary">Export your drawing.</p>
-      <label class="field"
-        >Format<select id="exportFormat">
+      <label>Format<select id="exportFormat">
           <option value="gif">Animated GIF · seamless loop</option>
           <option value="png">PNG · current frame</option>
           <option value="sequence">PNG sequence · full motion (ZIP)</option>
           <option value="sheet">PNG sprite sheet · all frames</option>
-        </select></label
-      ><label class="field"
-        >Drawing style<select id="exportStyle">
+        </select></label><label>Drawing style<select id="exportStyle">
           <option value="current">Current canvas style</option>
           <option value="smooth">Smooth</option>
           <option value="pixel">Pixel</option>
-        </select></label
-      ><label class="field hidden" id="exportPixelField"
-        >Pixel block size<select id="exportPixelSize"
-          ><option value="1">1 px</option>
+        </select></label><label class="hidden" id="exportPixelField">Pixel block size<select id="exportPixelSize"><option value="1">1 px</option>
           <option value="2">2 px</option>
           <option value="3">3 px</option>
-          <option value="4" selected>4 px</option>
+          <option value="4" selected="">4 px</option>
           <option value="6">6 px</option>
           <option value="8">8 px</option>
-          <option value="12">12 px</option></select
-        ></label
-      >
-      <p id="exportPixelHint" class="hint hidden"
-        >Block sizes are measured on your original canvas. Export size enlarges or shrinks the
-        finished image.</p
-      >
-      <label class="field"
-        >Export size<select id="exportScale">
+          <option value="12">12 px</option></select></label>
+      <p id="exportPixelHint" class="help hidden">Block sizes are measured on your original canvas. Export size enlarges or shrinks the
+        finished image.</p>
+      <label>Export size<select id="exportScale">
           <option value="0.5">50% · smaller file</option>
-          <option value="1" selected>100% · original size</option>
+          <option value="1" selected="">100% · original size</option>
           <option value="2">200% · double dimensions</option>
           <option value="4">400% · four times dimensions</option>
           <option value="8">800% · eight times dimensions</option>
-        </select></label
-      ><label class="field hidden" id="sequenceRateField"
-        >PNG sequence frame rate<select id="sequenceRate">
+        </select></label><label class="hidden" id="sequenceRateField">PNG sequence frame rate<select id="sequenceRate">
           <option value="12">12 fps</option>
-          <option value="24" selected>24 fps</option>
+          <option value="24" selected="">24 fps</option>
           <option value="30">30 fps</option>
           <option value="60">60 fps</option>
-        </select></label
-      ><label class="field" id="secondsField"
-        >Loop length (seconds)<input
-          id="exportSeconds"
-          type="number"
-          min="1"
-          max="12"
-          value="3" /></label
-      ><label class="check"
-        ><input id="exportTransparent" type="checkbox" />Transparent background</label
-      >
-      <p id="exportNote" style="font-size: 12px">
+        </select></label><label id="secondsField">Loop length (seconds)<input id="exportSeconds" type="number" min="1" max="12" value="3"></label><label class="check"><input id="exportTransparent" type="checkbox">Transparent background</label>
+      <p id="exportNote">
         GIF uses 256 colours. PNG keeps full colour and soft transparency.
       </p>
       <progress id="exportProgress" value="0" max="1" class="hidden"></progress>
-      <div class="dialog-actions">
-        <button data-close>Cancel</button
-        ><button id="downloadExport" class="primary"><i data-icon="export"></i>Export GIF</button>
+      <div class="acts">
+        <button data-close="">Cancel</button><button id="downloadExport" class="primary"><i data-icon="export"></i>Export GIF</button>
       </div>
     </dialog>
-    <dialog id="frameDialog">
+    <dialog id="frameDialog" class="fields">
       <h2>Frame settings</h2>
-      <label class="field"
-        >Hold for (timeline beats)<input id="frameHold" type="number" min="1" max="24" value="1"
-      /></label>
+      <label>Hold for (timeline beats)<input id="frameHold" type="number" min="1" max="24" value="1"></label>
       <p>A longer hold keeps this drawing on screen while its lines keep wiggling.</p>
       <button id="allFrameTiming" class="full-width">Apply timing to all frames</button>
-      <p class="hint">
+      <p class="help">
         Changing the number edits the current frame. The button copies this hold to every existing
         frame. Undo restores the previous timings. Timeline fps already applies to every frame.
       </p>
-      <p id="frameTimingResult" class="hint" role="status" aria-live="polite"></p>
+      <p id="frameTimingResult" class="help" role="status" aria-live="polite"></p>
       <div class="row">
         <button id="frameLeft">← Move earlier</button><button id="frameRight">Move later →</button>
       </div>
-      <div class="dialog-actions"><button data-close>Done</button></div>
+      <div class="acts"><button data-close="">Done</button></div>
     </dialog>
     <dialog id="helpDialog">
-      <button class="icon close" data-close aria-label="Close help">
+      <button class="icon close" data-close="" aria-label="Close help">
         <i data-icon="close"></i>
       </button>
       <h2>Small strokes. Big personality.</h2>
-      <label class="field compact"
-        >Application theme<select id="appTheme"
-          ><option value="sketchbook">Sketchbook</option>
-          <option value="charcoal">Charcoal</option>
-          <option value="paper">Warm Paper</option>
-          <option value="plum">Midnight Plum</option>
-          <option value="candy">Candy Cloud</option>
-        </select></label
-      >
-      <p class="hint">
-        Changes the workspace colours only. Your drawing and exported colours stay the same.
-      </p>
-      <p>
-        Draw freely. Wiggle new marks adds movement after you finish a stroke; turn it off in Draw
-        for steady ink. Add frames for movement; duplicate a frame to build on it. Layers exist
-        across all frames, with separate drawings in each.
-      </p>
+      <p>Draw something. It starts to wiggle when you let go; turn off Wiggle new marks for steady ink. Add frames for bigger movement, and use layers to move parts separately.</p>
       <div class="shortcut-grid">
-        <span>Pen / pencil / marker / spray</span><kbd>B / P / M / A</kbd
-        ><span>Eraser / fill / colour picker</span><kbd>E / F / I</kbd
-        ><span>Line / rectangle / ellipse</span><kbd>L / R / C</kbd
-        ><span>Triangle / star / heart</span><kbd>T / S / G</kbd
-        ><span>Diamond / arrow / hexagon</span><kbd>Q / Y / N</kbd><span>Play / pause</span
-        ><kbd>Space</kbd><span>Undo / redo</span><kbd>Ctrl Z / Ctrl Shift Z</kbd
-        ><span>Previous / next frame</span><kbd>← / →</kbd><span>Duplicate frame / onion skin</span
-        ><kbd>D / O</kbd><span>Brush size / swap colour</span><kbd>[ ] / X</kbd
-        ><span>Move layer artwork</span><kbd>V + drag</kbd><span>Pan / zoom / fit</span
-        ><kbd>H + drag / wheel / 0</kbd><span>Straight angles / square / circle</span
-        ><kbd>Shift + draw</kbd><span>Save project / export</span><kbd>Ctrl S / Ctrl E</kbd>
-      </div>
-      <p>
-        On drawing canvases, switch between Smooth and Pixel above the canvas. Pixel size changes
-        the block size without changing your strokes. For pixel art, choose a Pixel art canvas in
-        New: draw directly with a 1 px pen, zoom up to 4000%, and export crisp pixels. Pixel art
-        canvases keep a fixed 1 px grid. The shapes button opens the extra shapes; Filled shape
-        applies to new shapes.
-      </p>
-      <p>
-        The Move tool moves selected pixels when there is a selection, or the whole active layer
-        when there is none. Paste returns artwork to its original position. Hold Shift to move in
-        one direction. Fill can use the active layer or all visible artwork as a boundary. Erasing
-        affects only the active layer. Use the layer lock to protect your work. Layer motion also
-        moves imported images.
-      </p>
-      <div class="row"><button id="demoBtn">Try Bouncing ball</button></div>
-      <p class="hint">
-        Stamp brush: J. Rectangle selection: U. Lasso: K. Copy/cut/paste selection: Ctrl C / X / V.
-        Motion, shading and recovery live in the inspector tabs.
-      </p>
-      <div class="button-grid">
-        <button id="motionStudy">Motion study</button
-        ><button id="shadingStudy">Shading study</button
-        ><button id="brushSampler">Brush examples</button
-        ><button id="lineExamples">Line examples</button
-        ><button id="shapeSampler">Shape examples</button>
-      </div>
-      <p class="hint">
-        Motion study: the pendulum sways from its top pivot, the hatched ribbon ripples and a loose
-        pencil line flutters. A soft shadow breathes twice per swing. Select Pendulum in Layers,
-        open Motion, choose Edit active layer settings, then drag the pivot cross or use Place pivot
-        on canvas. Preview it, then Apply to layer to keep the change.
-      </p>
-      <p class="hint">
-        Shading study: toggle the five named layers to explore the cast shadow, pencil base,
-        stipple, hatching and highlight. Clipped shading follows the gently moving ball. Try Smooth
-        and Pixel.
-      </p>
-      <p class="preview-info"
-        ><strong>A little line. A lot of life.</strong> Draw, add a wobble, and make a little loop.
-        Save your .jago drawings and brush packs to keep them editable.</p
-      >
+        <span>Pen / pencil / marker / spray</span><kbd>B / P / M / A</kbd><span>Eraser / fill / colour picker</span><kbd>E / F / I</kbd><span>Line / rectangle / ellipse</span><kbd>L / R / C</kbd><span>Triangle / star / heart</span><kbd>T / S / G</kbd><span>Diamond / arrow / hexagon</span><kbd>Q / Y / N</kbd><span>Play / pause</span><kbd>Space</kbd><span>Undo / redo</span><kbd>Ctrl Z / Ctrl Shift Z</kbd><span>Previous / next frame</span><kbd>← / →</kbd><span>Duplicate frame / onion skin</span><kbd>D / O</kbd><span>Brush size / swap colour</span><kbd>[ ] / X</kbd><span>Move layer artwork</span><kbd>V + drag</kbd><span>Pan / zoom / fit</span><kbd>H + drag / wheel / 0</kbd><span>Straight angles / square / circle</span><kbd>Shift + draw</kbd><span>Save project / export</span><kbd>Ctrl S / Ctrl E</kbd>
+      <span>Stamp brush / box / lasso selection</span><kbd>J / U / K</kbd><span>Paper only</span><kbd>\</kbd><span>Find anything</span><kbd>Ctrl K</kbd></div>
+      <h3>Pixel art</h3>
+      <p>Choose Pixel under Paper to see any drawing in blocks; your strokes stay the same. For true pixel art, start a Pixel art canvas in New drawing: it has a 1 px pen, a fixed grid and crisp exports.</p>
+      <h3>Moving and selecting</h3>
+      <p>Move takes the selection, or the whole layer when nothing is selected. Hold Shift to move in one direction. Copy, cut and paste with Ctrl C, X and V. Fill can stop at this layer or at everything visible. Lock a layer to protect it.</p>
+      <h3>Learn from an example</h3>
+      <div class="acts"><button id="demoBtn">Bouncing ball</button><button id="motionStudy">Motion study</button><button id="shadingStudy">Shading study</button><button id="brushSampler">Brush examples</button><button id="lineExamples">Line examples</button><button id="shapeSampler">Shape examples</button></div>
+      <p class="help">Motion study: a pendulum sways from its pivot while a ribbon ripples. Select Pendulum in Layers, open Motion, set it up for this layer and drag the cross. Shading study: turn its five layers on and off to see how the ball is shaded.</p>
 
       <section class="about-support">
         <h3>About &amp; support</h3>
         <p>Created by Cameron Jago Lis Illustrates.</p>
-        <p
-          >Your drawings are processed on your device. No accounts or uploads. If you make something
-          with it, I'd love to see it!</p
-        >
+        <p>Your drawings are processed on your device. No accounts or uploads. If you make something
+          with it, I'd love to see it!</p>
         <p>
-          <a href="https://cameronjagolis.co.uk/" target="_blank" rel="noopener noreferrer"
-            >Illustration website</a
-          >
+          <a href="https://cameronjagolis.co.uk/" target="_blank" rel="noopener noreferrer">Illustration website</a>
           ·
-          <a href="https://ko-fi.com/cameronillustrates" target="_blank" rel="noopener noreferrer"
-            >Buy me a cuppa</a
-          >
+          <a href="https://ko-fi.com/cameronillustrates" target="_blank" rel="noopener noreferrer">Buy me a cuppa</a>
           ·
-          <a
-            href="https://github.com/snowwy123/Jago-Wobble-Studio"
-            target="_blank"
-            rel="noopener noreferrer"
-            >GitHub</a
-          >
+          <a href="https://github.com/snowwy123/Jago-Wobble-Studio" target="_blank" rel="noopener noreferrer">GitHub</a>
         </p>
-        <p class="hint">
+        <p class="help">
           Support is optional and helps Cameron develop Jago Wobble Studio. All drawing tools stay
           free.
         </p>
@@ -1427,22 +698,20 @@ See the Credits and Notices included with this suite.
       <div class="about-credits">
         <strong>Open source. Free forever.</strong>
         <p>All the drawing tools are free, and the source is available under the MIT License.</p>
-        <p>Version 1.3.1 · Windows &amp; browser. Save your drawings as .jago projects.</p>
-        <p class="hint"
-          >Microsoft WebView2 licences and notices are included with the Windows app. See
-          Documentation/Credits.md for credits.</p
-        >
+        <p>Version 1.11.0 · Windows &amp; browser. Save your drawings as .jago projects.</p>
+        <p class="help">Microsoft WebView2 licences and notices are included with the Windows app. See
+          Notices/README.md for credits.</p>
       </div>
     </dialog>
-    <dialog id="confirmDialog">
+    <dialog id="confirmDialog" class="fields">
       <h2 id="confirmTitle">Remove this?</h2>
       <p id="confirmBody"></p>
-      <div class="dialog-actions">
-        <button data-close>Cancel</button><button id="confirmAction" class="primary">Remove</button>
+      <div class="acts">
+        <button data-close="">Cancel</button><button id="confirmAction" class="primary">Remove</button>
       </div>
     </dialog>
     <dialog id="shapesDialog">
-      <button class="icon close" data-close aria-label="Close shapes">
+      <button class="icon close" data-close="" aria-label="Close shapes">
         <i data-icon="close"></i>
       </button>
       <h2>Choose a shape</h2>
@@ -1451,17 +720,15 @@ See the Credits and Notices included with this suite.
         45° angles.
       </p>
       <div id="shapeGrid" class="shape-grid"></div>
-      <div class="dialog-actions"><button data-close>Done</button></div>
+      <div class="acts"><button data-close="">Done</button></div>
     </dialog>
-    <dialog id="renameDialog">
+    <dialog id="renameDialog" class="fields">
       <h2>Layer name</h2>
-      <label class="field">Name<input type="text" id="layerNameInput" maxlength="40" /></label>
-      <div class="dialog-actions">
-        <button data-close>Cancel</button
-        ><button id="applyLayerName" class="primary">Rename</button>
+      <label>Name<input type="text" id="layerNameInput" maxlength="40"></label>
+      <div class="acts">
+        <button data-close="">Cancel</button><button id="applyLayerName" class="primary">Rename</button>
       </div>
     </dialog>
-    <!-- JAGO_TOOLBAR -->
     <script type="text/plain" id="studioEditionLicense">
       MIT License
 
@@ -1485,6 +752,7 @@ See the Credits and Notices included with this suite.
       OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
       SOFTWARE.
     </script>
+    <!-- JAGO_TOOLBAR -->
     <!-- STUDIO_ENGINE -->
   </body>
 </html>

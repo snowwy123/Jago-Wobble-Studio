@@ -23,8 +23,8 @@ test('every browser script is in the load list exactly once', () => {
     .readdirSync(path.join(source, 'Browser'))
     .filter((name) => name.endsWith('.js'));
   assert.equal(new Set(files).size, files.length);
-  assert.deepEqual([...files, 'toolbar.js'].sort(), onDisk.sort());
-  assert.equal(files.at(-1), 'authoring-studies.js');
+  assert.deepEqual([...files, 'look.js', 'toolbar.js'].sort(), onDisk.sort());
+  assert.equal(files.at(-1), 'shell.js');
   assert.ok(files.indexOf('refresher.js') < files.indexOf('authoring-workflows.js'));
   assert.ok(files.indexOf('authoring-workflows.js') < files.indexOf('motif-shelf.js'));
   assert.ok(files.indexOf('animation-workshop.js') < files.indexOf('refresher.js'));
@@ -41,12 +41,10 @@ test('offline and website builds match and keep each control ID unique', () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const placeholder of [
-    'JAGO_LAYOUT',
     'JAGO_STYLES',
-    'JAGO_SKETCHBOOK',
     'JAGO_TOOLBAR',
     'STUDIO_FAVICON',
-    'STUDIO_LOGO'
+    'url(fonts/'
   ]) {
     assert(!html.includes(placeholder), placeholder + ' was not filled');
   }

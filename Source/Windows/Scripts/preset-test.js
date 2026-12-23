@@ -108,7 +108,7 @@ window.presetTestResult = 'running';
     'only stamp panel visible'
   );
   assert(
-    $('stampVariationSettings').closest('details').id === 'stampDetails',
+    $('stampDetails').contains($('stampVariationSettings')),
     'variation outside hidden subsections'
   );
   const savedSize = brushSize,

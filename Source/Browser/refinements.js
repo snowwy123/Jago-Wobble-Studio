@@ -861,7 +861,7 @@ function syncEmptyCanvasHint() {
     w = project.width * zoom,
     h = project.height * zoom;
   hint.classList.toggle('pixel-hint', pixel);
-  hint.style.width = Math.min(pixel ? 260 : 340, w * 0.82) + 'px';
+  hint.style.width = Math.min(pixel ? 260 : 460, w * 0.82) + 'px';
   hint.style.transform = 'translate(-50%,-50%) scale(' + 1 / zoom + ')';
   hint.style.visibility = w < 170 || h < (pixel ? 95 : 220) ? 'hidden' : 'visible';
   $('emptyHintTitle').textContent = pixel
