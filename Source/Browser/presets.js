@@ -12,7 +12,7 @@ const starterPresetLibrary = {
   brushes: [...builtinTips.map((tip) => ({
     name: tipNames[tip],
     brush: { ...stampDefaults, tip },
-    size: 40,
+    size: sketchSizes[tip] || 40,
     opacity: 1,
     colour: '#252338'
   })), ...oddLittleMarks],

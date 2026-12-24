@@ -5111,6 +5111,171 @@ function rimInk(c, list, size, cell, load) {
   c.restore();
 }
 
+// Source: drawing-brushes.js
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Cameron Jago Lis Illustrates.
+// Ink line, soft pencil and charcoal: the everyday drawing tools. Each follows the whole stroke, like the flow brushes.
+'use strict';
+const sketchTips = { inkline: 'Ink line', softpencil: 'Soft pencil', charcoal: 'Charcoal' },
+  sketchSizes = { inkline: 18, softpencil: 14, charcoal: 48 };
+flowTips.push(...Object.keys(sketchTips));
+builtinTips.push(...Object.keys(sketchTips));
+Object.assign(tipNames, sketchTips);
+
+// Paper tooth as heights from 0 to 1, tiled so it joins across the page and stays still while a line wobbles over it.
+const toothCache = new Map();
+function paperTooth(kind) {
+  if (toothCache.has(kind)) return toothCache.get(kind);
+  const n = 256,
+    noise = (seed, r) => {
+      let a = Float32Array.from({ length: n * n }, (_, i) => random(seed + i * 7));
+      for (let pass = 0; pass < (kind === 'charcoal' ? 4 : 2); pass++) {
+        const [dx, dy] = pass % 2 ? [0, 1] : [1, 0],
+          b = new Float32Array(n * n);
+        for (let y = 0; y < n; y++)
+          for (let x = 0; x < n; x++) {
+            let sum = 0;
+            for (let k = -r; k <= r; k++) sum += a[((y + dy * k + n) % n) * n + ((x + dx * k + n) % n)];
+            b[y * n + x] = sum / (2 * r + 1);
+          }
+        a = b;
+      }
+      let sd = 0;
+      for (const v of a) sd += (v - 0.5) ** 2;
+      sd = Math.sqrt(sd / a.length);
+      return a.map((v) => (v - 0.5) / sd);
+    },
+    parts = kind === 'charcoal' ? [[311, 1, 0.75], [977, 3, 0.55], [1553, 9, 0.35]] : [[311, 1, 0.9], [977, 2, 0.35]],
+    layers = parts.map(([seed, r, weight]) => [noise(seed, r), weight]),
+    sum = Float32Array.from({ length: n * n }, (_, i) => layers.reduce((t, [a, w]) => t + a[i] * w, 0)),
+    order = Array.from(sum.keys()).sort((i, j) => sum[i] - sum[j]),
+    height = new Float32Array(n * n);
+  order.forEach((i, rank) => (height[i] = rank / (n * n)));
+  toothCache.set(kind, height);
+  return height;
+}
+
+const flowDrawBefore = drawFlow;
+drawFlow = function (c, op, paths, settings, cell) {
+  if (!sketchTips[settings.tip]) return flowDrawBefore(c, op, paths, settings, cell);
+  const hard = cell > 1 || project.canvasMode === 'pixel',
+    ink = settings.tip === 'inkline',
+    step = ink ? 0.06 : 0.05,
+    list = stampPositions({ ...op, brush: { ...settings, mode: 'continuous', spacing: step } }, paths),
+    size = Math.max(1, op.size / cell),
+    load = settings.density ?? 0.5,
+    total = (list.length - 1) * step,
+    width = (p) => (op.pressure ? 0.25 + p.p * 1.5 : 1);
+  c.save();
+  c.fillStyle = op.color;
+  if (ink) {
+    // A brush pen: fine where it lands and lifts, fuller across the nib than along it.
+    const reach = Math.max(0.5, Math.min(total / 2, 1.2 + (1 - load) * 7)),
+      radius = (p, k) => {
+        const along = k * step,
+          end = Math.min(1, Math.min(along, total - along) / reach),
+          taper = total < 0.4 ? 0.8 : 0.1 + 0.9 * Math.sin((end * Math.PI) / 2) ** 0.8,
+          nib = 0.8 + 0.2 * Math.abs(Math.sin(p.angle + Math.PI / 5)),
+          swell = 1 + (flowNoise(along * 0.3, op.seed) - 0.5) * settings.variation * 1.6;
+        return Math.max(hard ? 0.5 : 0.3, size * 0.5 * taper * nib * swell * width(p));
+      };
+    c.beginPath();
+    for (const [k, p] of list.entries()) {
+      const r = radius(p, k),
+        x = p.x / cell,
+        y = p.y / cell;
+      if (hard) {
+        for (let dy = -Math.floor(r); dy <= r; dy++) {
+          const w = Math.sqrt(Math.max(0, r * r - dy * dy));
+          c.rect(Math.round(x - w), Math.round(y + dy), Math.max(1, Math.round(w * 2)), 1);
+        }
+      } else {
+        c.moveTo(x + r, y);
+        c.arc(x, y, r, 0, Math.PI * 2);
+      }
+    }
+    c.fill('nonzero');
+    c.restore();
+    return;
+  }
+  // Dry colour: how hard each point is pressed, against the height of the paper there. Only the raised tooth takes a light touch.
+  const coal = settings.tip === 'charcoal',
+    slant = ((settings.rotation - 38) * Math.PI) / 180,
+    long = Math.max(0.75, size * (coal ? 0.5 : 0.34)),
+    short = coal ? Math.max(0.75, size * 0.2) : long,
+    W = c.canvas.width,
+    H = c.canvas.height,
+    pad = Math.ceil(long * 1.8 + 3);
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (const p of list) {
+    x0 = Math.min(x0, p.x / cell);
+    y0 = Math.min(y0, p.y / cell);
+    x1 = Math.max(x1, p.x / cell);
+    y1 = Math.max(y1, p.y / cell);
+  }
+  x0 = Math.max(0, Math.floor(x0 - pad));
+  y0 = Math.max(0, Math.floor(y0 - pad));
+  x1 = Math.min(W, Math.ceil(x1 + pad));
+  y1 = Math.min(H, Math.ceil(y1 + pad));
+  const w = x1 - x0,
+    h = y1 - y0;
+  if (w < 1 || h < 1) return void c.restore();
+  const press = new Float32Array(w * h),
+    grooves = Float32Array.from({ length: 65 }, (_, i) => 0.7 + 0.6 * flowNoise((i / 64) * Math.max(3, size / 5), op.seed + 77));
+  for (const [k, p] of list.entries()) {
+    const along = k * step,
+      near = Math.min(along, total - along),
+      drift = 0.82 + 0.36 * flowNoise(along * 0.45, op.seed),
+      lift = total < 0.4 ? 1 : coal ? 0.75 + 0.25 * Math.min(1, near / 0.6) : 0.6 + 0.4 * Math.min(1, near / 1.8),
+      hardness = drift * lift * (op.pressure ? 0.45 + p.p * 0.9 : 1),
+      grow = width(p) * (coal || total < 0.4 ? 1 : 0.7 + 0.3 * Math.min(1, near / 1.5)) * (1 + (flowNoise(along * 0.9, op.seed + 13) - 0.5) * settings.variation),
+      a = coal ? (settings.follow ? p.angle + Math.PI / 2 : slant) : 0,
+      ca = Math.cos(a),
+      sa = Math.sin(a),
+      rl = Math.max(0.6, long * grow),
+      rs = Math.max(0.6, short * grow),
+      cx = p.x / cell - x0,
+      cy = p.y / cell - y0,
+      R = Math.ceil(Math.max(rl, rs) + 1);
+    for (let y = Math.max(0, Math.floor(cy - R)); y < Math.min(h, cy + R); y++)
+      for (let x = Math.max(0, Math.floor(cx - R)); x < Math.min(w, cx + R); x++) {
+        const dx = x + 0.5 - cx,
+          dy = y + 0.5 - cy,
+          u = (dx * ca + dy * sa) / rl,
+          v = (dy * ca - dx * sa) / rs,
+          q = u * u + v * v;
+        if (q >= 1) continue;
+        const body = coal ? Math.min(1, (1 - q) * 3.2) * grooves[Math.round((u + 1) * 32)] : Math.min(1, (1 - q) * 1.7),
+          value = body * hardness,
+          i = y * w + x;
+        if (value > press[i]) press[i] = value;
+      }
+  }
+  const tooth = paperTooth(settings.tip),
+    image = c.createImageData(w, h),
+    [r, g, b] = [1, 3, 5].map((i) => parseInt(op.color.slice(i, i + 2), 16)),
+    reach = coal ? 0.34 + load * 0.92 : 0.72 + load * 0.96,
+    crisp = coal ? 3.4 : 1.25,
+    top = coal ? 0.96 : 0.86;
+  for (let i = 0; i < w * h; i++) {
+    if (!press[i]) continue;
+    const x = (i % w) + x0,
+      y = Math.floor(i / w) + y0,
+      take = Math.min(1, (press[i] * reach - tooth[(y % 256) * 256 + (x % 256)]) * crisp + 0.12);
+    if (take <= 0) continue;
+    image.data[i * 4] = r;
+    image.data[i * 4 + 1] = g;
+    image.data[i * 4 + 2] = b;
+    // Pixel drawings keep whole pixels: a grain either prints or it doesn't.
+    image.data[i * 4 + 3] = hard ? (take > 0.45 ? 255 : 0) : Math.round(255 * top * take);
+  }
+  c.putImageData(image, x0, y0);
+  c.restore();
+};
+
 // Source: workflow.js
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Cameron Jago Lis Illustrates.
@@ -6503,13 +6668,13 @@ function syncBrushUI() {
   $('patternModeField').classList.toggle('hidden', !patterned);
   const flow = flowTips.includes(stampSettings.tip);
   $('densityControl').classList.toggle('hidden', stampSettings.tip !== 'dither' && !flow);
-  $('densityControl').querySelector('label').firstChild.nodeValue = flow ? 'Ink in the brush' : 'Dither coverage';
+  $('densityControl').querySelector('label').firstChild.nodeValue = flow ? (stampSettings.tip === 'softpencil' || stampSettings.tip === 'charcoal' ? 'Pressing down' : stampSettings.tip === 'inkline' ? 'Fullness' : 'Ink in the brush') : 'Dither coverage';
   $('stampPatternScale').disabled = false;
   const custom = !!project.brushTips?.[stampSettings.tip],
-    rotatable = custom || ['chalk', 'flecks', 'stipple', 'drymarker'].includes(stampSettings.tip) || individual;
+    rotatable = custom || ['chalk', 'flecks', 'stipple', 'drymarker', 'charcoal'].includes(stampSettings.tip) || individual;
   $('stampSpacingControl').classList.toggle('hidden', flow || stampSettings.mode === 'single');
   $('stampRotationControl').classList.toggle('hidden', !rotatable);
-  $('stampFollowControl').classList.toggle('hidden', stampSettings.tip === 'wetink' || stampSettings.mode === 'single');
+  $('stampFollowControl').classList.toggle('hidden', ['wetink', 'inkline', 'softpencil'].includes(stampSettings.tip) || stampSettings.mode === 'single');
   $('stampColourControl').classList.toggle('hidden', !custom);
   $('patternHint').textContent = individual
     ? 'Each dab carries its own pattern. Pattern size controls its dots or lines separately from brush width. Pattern angle turns the texture inside each dab. Stamp rotation and Follow stroke turn the whole dab.'
@@ -9717,7 +9882,7 @@ const starterPresetLibrary = {
   brushes: [...builtinTips.map((tip) => ({
     name: tipNames[tip],
     brush: { ...stampDefaults, tip },
-    size: 40,
+    size: sketchSizes[tip] || 40,
     opacity: 1,
     colour: '#252338'
   })), ...oddLittleMarks],
@@ -12673,7 +12838,46 @@ function wobbleAuthoringStudies(){
  for(let j=0;j<9;j++){const a=j*tau/9+.05*Math.sin(t),len=110+16*Math.sin(t+j*.6);for(let k=0;k<8;k++){const u=.25+k*.075,side=Math.sin(u*Math.PI)*26*Math.sin(t+j*.4),x=320+Math.cos(a)*(35+len*u)-Math.sin(a)*side,y=216+Math.sin(a)*(35+len*u)+Math.cos(a)*side;art.push(line(j%3===0?'#c68a50':j%3===1?'#b9586d':'#4f958e',[[x-Math.sin(a)*5,y+Math.cos(a)*5],[x-Math.sin(a)*12+Math.cos(a)*4,y+Math.cos(a)*12+Math.sin(a)*4]],1.5,true));}}art.push(oval('#112935',272,168,96,96),oval('#e4b064',282,178,76,76));for(let j=0;j<26;j++){const a=j*2.4,r=5+Math.sqrt(j)*5;art.push(oval('#5a5149',318+Math.cos(a)*r,214+Math.sin(a)*r,4,4));}
  for(let j=0;j<5;j++){const a=j*tau/5+t*.1,x=320+Math.cos(a)*214,y=216+Math.sin(a)*154;fx.push(line('#91c5b1',[[x-14,y+6],[x,y-8],[x+14,y+6]],3,true),line('#91c5b1',[[x-14,y+6],[x,y+13],[x+14,y+6]],3,true),oval('#efbc78',x-3,y-2,6,6));}
  for(let j=0;j<22;j++){const a=j*tau/22+.08*Math.sin(t),r=171+8*Math.sin(t+j);fx.push(line(j%2?'#edba72':'#df8a8d',[[320+Math.cos(a)*r,216+Math.sin(a)*r],[320+Math.cos(a)*(r+5),216+Math.sin(a)*(r+5)]],2,true));}frame(bloom,[bg,art,fx]);}
- docs.push({id:'electric-bloom',name:bloom.name,description:'Animated illustrated poster · 12 poses · breathing petals, boiling brush lines, stipple and orbiting eye motifs.',project:validateProject(bloom)});return docs;
+ docs.push({id:'electric-bloom',name:bloom.name,description:'Animated illustrated poster · 12 poses · breathing petals, boiling brush lines, stipple and orbiting eye motifs.',project:validateProject(bloom)});
+ // Drawn with the ink line, soft pencil and charcoal, so each stroke can be picked up and changed.
+ const brush=(tip,color,p,size,extra={},alpha=1,animate=true)=>({...mark('stamp',color,p.map(q=>q.map(v=>Math.round(v*10)/10)),size,false,animate),opacity:alpha,brush:{...stampDefaults,tip,...extra}});
+ const curve=(from,to,n,f)=>Array.from({length:n+1},(_,i)=>f(from+(to-from)*i/n));
+ const pond=base('Koi pond · ink and wash','#cfe3dc',['Water & lily pads','Koi','Ripples & petals']);pond.fps=10;pond.wiggle=.8;
+ for(let f=0;f<24;f++){serial=4000;const t=f/24*tau,bg=[],art=[],fx=[];
+ bg.push(rect('#cfe3dc',0,0,640,432));
+ for(let i=0;i<9;i++){const y=30+i*48;bg.push(brush('charcoal','#b4d2c9',curve(0,1,12,u=>[-20+u*680,y+Math.sin(u*7+i*1.7)*9]),30,{density:.25},.8,false));}
+ const pad=(x,y,r,turn,c,vein)=>{const a0=turn+.32+Math.sin(t+x)*.03,edge=curve(a0,a0+tau-.64,26,a=>[x+Math.cos(a)*r,y+Math.sin(a)*r*.9]);for(let k=.12;k<1;k+=.17)bg.push(brush('inkline',c,edge.map(([a,b])=>[x+(a-x)*k,y+(b-y)*k]),r*.3,{density:1},1,false));for(const a of [a0+.03,a0+tau-.67])bg.push(line(c,[[x,y],[x+Math.cos(a)*r*1.02,y+Math.sin(a)*r*.92]],r*.22));for(let j=0;j<7;j++){const a=a0+.35+j*(tau-1.35)/6;bg.push(brush('inkline',vein,[[x+Math.cos(a)*r*.12,y+Math.sin(a)*r*.11],[x+Math.cos(a+.05)*r*.5,y+Math.sin(a+.05)*r*.46],[x+Math.cos(a)*r*.86,y+Math.sin(a)*r*.78]],3.4,{density:.6},.8,false));}};
+ pad(94,86,66,.6,'#5f9277','#8fb893');pad(560,352,74,3.6,'#548a72','#88b48e');pad(568,74,40,2.2,'#6b9c7c','#9cc29b');pad(66,366,38,5.4,'#6b9c7c','#9cc29b');
+ const fish=(turn,rx,ry,k,skin,patch,line)=>{const at=(back,side=0)=>{const a=t+turn-back,x=320+Math.cos(a)*rx,y=216+Math.sin(a)*ry,n=a+Math.PI/2,sx=-Math.sin(n),sy=Math.cos(n),sway=Math.sin(back*7-t*3+turn)*back*17*k;return [x+sx*(side*k+sway),y+sy*(side*k+sway)];};
+ const len=.62*k,spine=curve(.0,len,14,u=>at(u));
+ const shade=curve(.02,len,14,u=>{const q=at(u);return [q[0]+9,q[1]+15];});art.push(brush('inkline','#8fb5ab',shade,50*k,{density:.9},.55,false));
+ for(const d of [-1,1]){art.push(brush('inkline',line,curve(0,1,8,u=>at(len*(.94+u*.42),d*u*u*24)),15*k,{density:.35}));for(const [b,s]of [[.2,1],[.56,.6]])art.push(brush('inkline',line,curve(0,1,7,u=>at(len*(b+u*.22),d*(15+u*(25+Math.sin(t*3+b*5)*7)*s))),18*k*s,{density:.45}));}
+ art.push(brush('inkline',skin,spine,48*k,{density:1},1,false),brush('inkline',skin,curve(-.045*k,len*.36,8,u=>at(u)),38*k,{density:1},1,false));
+ for(const [b,e,side,s]of [[.0,.2,-3,24],[.3,.56,5,28],[.66,.84,-2,18]])art.push(brush('inkline',patch,curve(len*b,len*e,6,u=>at(u,side)),s*k,{density:1},1,false));
+ art.push(brush('softpencil',line,curve(len*.12,len*.95,10,u=>at(u)),4*k,{density:.6},.75));
+ for(const d of [-1,1]){const q=at(.02,d*11);art.push(oval('#1f2f38',q[0]-3*k,q[1]-3*k,6*k,6*k),brush('inkline',line,curve(0,1,5,u=>at(-.05*k-u*.045,d*(7+u*9))),3*k,{density:.3}));}};
+ fish(0,176,112,1,'#fbf3e4','#e2603b','#e9a486');fish(Math.PI,176,112,.94,'#ee8a45','#fbf0dc','#f3b483');fish(Math.PI*.52,250,168,.6,'#33464f','#e8b04a','#6f8890');
+ for(let i=0;i<3;i++){const age=((f/24)+i/3)%1,x=[318,176,470][i],y=[214,300,150][i],r=8+age*54;fx.push(brush('inkline','#f4fbf6',curve(0,tau,30,a=>[x+Math.cos(a)*r,y+Math.sin(a)*r*.72]),4.5*(1-age)+1.2,{density:1},Math.max(.05,.9*(1-age)),false));}
+ for(let i=0;i<7;i++){const x=(i*97+f/24*640)%640,y=40+(i*139)%360+Math.sin(t*2+i)*6,a=t+i;fx.push(brush('inkline',i%2?'#f6c7c4':'#fbe3dc',[[x-9*Math.cos(a),y-9*Math.sin(a)],[x+3,y-3],[x+9*Math.cos(a),y+9*Math.sin(a)]],11,{density:.9},1,false));}
+ frame(pond,[bg,art,fx]);}docs.push({id:'koi-pond',name:pond.name,description:'Ink line, pencil and charcoal · 24 poses · three koi circle for ever while ripples open and petals drift.',project:validateProject(pond)});
+ const night=base('Moth and candle · charcoal','#1c1a22',['Room & glow','Candle & moth','Sparks']);night.fps=10;night.wiggle=1;
+ for(let f=0;f<16;f++){serial=7000;const t=f/16*tau,bg=[],art=[],fx=[],flick=Math.sin(t*2)*4,lean=Math.sin(t)*7+Math.sin(t*3)*3;
+ bg.push(rect('#1c1a22',0,0,640,432));
+ for(let i=0;i<4;i++){const r=[212,160,112,66][i]+flick*(1.4-i*.25);bg.push(oval(['#28222a','#3b2a2b','#5a372c','#85492d'][i],320-r,168-r*.86,r*2,r*1.72));}
+ for(let i=0;i<13;i++){const a=i/13*tau+.2;bg.push(brush('charcoal',i%2?'#4b322c':'#33272b',[[320+Math.cos(a)*95,168+Math.sin(a)*82],[320+Math.cos(a+.06)*(182+flick),168+Math.sin(a+.06)*(156+flick)]],26,{density:.18,follow:true},.75));}
+ bg.push(rect('#2b2228',0,362,640,70));for(let i=0;i<4;i++)bg.push(brush('charcoal',i<2?'#6b4330':'#41302e',[[90-i*26,372+i*17],[320,369+i*17],[550+i*26,372+i*17]],20,{density:.35},.9,false));
+ art.push(oval('#171419',218,356,204,40),oval('#7d5a45',226,346,188,38),oval('#54392f',244,350,152,26));
+ for(let i=0;i<7;i++){const x=289+i*10.4;art.push(brush('inkline',['#a97c55','#cfa16d','#e9c78f','#f3d8a4','#efd09a','#d8ad77','#b98a5e'][i],[[x,214+Math.abs(i-3)*1.2],[x,290],[x,362-Math.abs(i-3)*1.4]],17,{density:1},1,false));}
+ art.push(oval('#f8e2b0',285,204,70,21),oval('#d99a55',296,208,48,12));
+ for(const [x,y,l]of [[293,216,48],[309,219,24],[346,217,66]])art.push(brush('inkline','#fbeac2',[[x,y],[x+1,y+l*.6],[x,y+l]],11,{density:1},1,false));
+ art.push(brush('inkline','#2a1d1c',[[320,214],[320,202],[322+lean*.2,192]],5,{density:1}));
+ const flame=(w,h,c,d)=>art.push(brush('inkline',c,curve(0,1,12,u=>[320+lean*u*u*1.5+Math.sin(u*5+t*2)*2.4*u,207-u*(h+flick*1.6)]),w,{density:d,variation:0},1,false));flame(50,112,'#e8792f',.55);flame(36,86,'#f8b042',.6);flame(20,56,'#fff0bf',.75);art.push(brush('inkline','#7fa3c4',[[313,205],[320,209],[327,205]],5,{density:.8},.8,false));
+ const a=t+.4,mx=320+Math.cos(a)*158,my=152+Math.sin(a*2)*66-10,beat=.42+.58*Math.abs(Math.sin(t*4)),tilt=Math.cos(a*2)*.35;const put=(x,y)=>[mx+x*Math.cos(tilt)-y*Math.sin(tilt),my+x*Math.sin(tilt)+y*Math.cos(tilt)];
+ for(const d of [-1,1]){for(const [ex,ey,size,c]of [[52,-28,34,'#c9ab87'],[46,-17,27,'#e9d5b0'],[34,22,28,'#a98663'],[29,19,18,'#d6b98f']])art.push(brush('inkline',c,[[0,0],[ex*.55*beat*d,ey*.8],[ex*beat*d,ey]].map(q=>put(...q)),size,{density:1},1,false));const eye=put(33*beat*d,-15);art.push(oval('#4a342c',eye[0]-6*beat,eye[1]-6,12*beat,12),oval('#e8792f',eye[0]-2.6*beat,eye[1]-2.6,5.2*beat,5.2));art.push(brush('inkline','#e9d5b0',[[2*d,-15],[8*d,-27],[17*d,-32]].map(q=>put(...q)),3.4,{density:.5}));for(let i=0;i<3;i++)art.push(brush('softpencil','#6e4f3d',[[8*d,-3-i*2],[(24+i*9)*beat*d,-20+i*13]].map(q=>put(...q)),3,{density:.8},.8));}
+ art.push(brush('inkline','#5a4034',[[0,-17],[0,2],[0,27]].map(q=>put(...q)),13,{density:.9},1,false));for(let i=0;i<4;i++)art.push(brush('softpencil','#e0c295',[[-4,i*5],[4,i*5]].map(q=>put(...q)),3,{density:.9},.9));
+ for(let i=0;i<9;i++){const age=((f/16)+i*.37)%1,x=320+Math.sin(i*2.4+age*3)*(14+age*34),y=120-age*112;fx.push(oval(age<.5?'#ffd27a':'#d9743a',x-2.6*(1-age),y-2.6*(1-age),5.2*(1-age)+.6,5.2*(1-age)+.6));}
+ frame(night,[bg,art,fx]);}docs.push({id:'moth-candle',name:night.name,description:'Charcoal, pencil and ink line · 16 poses · a flickering flame, drifting sparks and a moth that cannot stay away.',project:validateProject(night)});
+ return docs;
 }
 async function wobbleExploreExamples(filter=''){if(drawing||moving||exporting)return;pause();const owner=project,before=snapshot(),entries=[...wobbleAuthoringStudies(),...Object.entries(exampleProjects).map(([id,p])=>({id,name:p.name,description:'Practice study · '+id,practice:true,project:copy(p)}))],dlg=document.createElement('dialog');dlg.className='wobble-authoring-dialog';dlg.innerHTML='<button class="close" aria-label="Close">×</button><h2>Explore examples</h2><p>Preview a complete editable study before opening it. Opening is one Undo step; your motif shelf and brush presets stay available.</p><label>Find an example <input id="waExampleFind" type="search"></label><label><input id="waPractice" type="checkbox"> Include practice studies</label><div id="waExampleCards" class="wmCards"></div>';document.body.append(dlg);let previewTimer=null,previewButton=null;const stopPreview=()=>{clearInterval(previewTimer);previewTimer=null;if(previewButton)previewButton.textContent='Play preview';previewButton=null;};const close=()=>{stopPreview();dlg.close();dlg.remove();};dlg.querySelector('.close').onclick=close;dlg.oncancel=()=>{stopPreview();dlg.remove();};function render(){stopPreview();const q=$('waExampleFind').value.toLowerCase();$('waExampleCards').replaceChildren();for(const entry of entries.filter(e=>(!e.practice||q||$('waPractice').checked)&&(e.name+' '+e.description+' '+e.id).toLowerCase().includes(q))){const card=document.createElement('article'),title=document.createElement('h3'),text=document.createElement('p'),canvas=wobbleDocumentPreview(entry.project,0),button=document.createElement('button');title.textContent=entry.name;text.textContent=entry.description;const play=document.createElement('button');play.textContent='Play preview';play.onclick=()=>{const was=previewButton===play;stopPreview();if(was)return;previewButton=play;play.textContent='Pause preview';const started=performance.now();previewTimer=setInterval(()=>{if(!dlg.isConnected){stopPreview();return;}if(document.hidden)return;const fi=wobbleMotifFrame(entry.project,(performance.now()-started)/1000),next=wobbleDocumentPreview(entry.project,fi),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(next,0,0,canvas.width,canvas.height);},125);};button.textContent='Open editable study';button.onclick=async()=>{if(project!==owner||snapshot()!==before)return toast('The drawing changed. Reopen examples to continue.');const next=validateProject(copy(entry.project));try{for(const f of next.frames)for(const ops of Object.values(f.contents))for(const o of allOperations(ops))if(o.kind==='image')await cacheImage(o.src);if(project!==owner||snapshot()!==before)throw Error('The drawing changed.');clearSelection();project=next;resizeBuffers();invalidate();commit('Example opened · Undo returns to your drawing');fit();close();}catch(e){toast(e.message);}};card.append(canvas,title,text,play,button);$('waExampleCards').append(card);}}$('waExampleFind').value=filter;$('waExampleFind').oninput=render;$('waPractice').onchange=render;dlg.showModal();render();}
 $('waExamples').onclick=()=>wobbleExploreExamples();

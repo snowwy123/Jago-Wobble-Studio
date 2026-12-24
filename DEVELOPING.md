@@ -21,3 +21,5 @@ For the existing Windows regression suite, run the built app with `--self-test` 
 ## Fill and in-betweens (1.12)
 
 `smart-fill.js` replaces the basic fill. Its area maths has no page parts, so `fill-between.test.cjs` runs it in Node. A fill in an empty area is an image mark with `behind: true`, drawn under what is already on the layer. `inbetweens.js` pairs marks by drawing order, or by nearness when the order differs, and moves each pair by its best turn and scale. Browser check: `Source/Tests/fill-between-browser.cjs`.
+
+Ink line, Soft pencil and Charcoal live in `drawing-brushes.js` and join the flow tips. The dry tips work out how hard each pixel is pressed and compare it with a fixed 256 px paper height, so grain stays put while a line wobbles. The koi and moth examples in `authoring-studies.js` are drawn with them.
