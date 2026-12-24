@@ -640,10 +640,15 @@ See the Credits and Notices included with this suite.
       <h2>Let it out into the world.</h2>
       <p id="exportSummary">Export your drawing.</p>
       <label>Format<select id="exportFormat">
-          <option value="gif">Animated GIF · seamless loop</option>
-          <option value="png">PNG · current frame</option>
-          <option value="sequence">PNG sequence · full motion (ZIP)</option>
-          <option value="sheet">PNG sprite sheet · all frames</option>
+          <optgroup label="Share it"><option value="gif">Animated GIF · seamless loop</option>
+          <option value="mp4">MP4 video · any editor or phone</option>
+          <option value="apng">Animated PNG · full colour, clear background</option>
+          <option value="png">PNG · current frame</option></optgroup>
+          <optgroup label="Use it in another program"><option value="webm">WebM video · clear background, OBS and web</option>
+          <option value="sequence">PNG sequence · After Effects, Resolve, Blender</option>
+          <option value="ora">Layered artwork · Krita, GIMP</option>
+          <option value="sheetdata">Sprite sheet + frame data · game engines</option>
+          <option value="sheet">Sprite sheet · picture only</option></optgroup>
         </select></label><label>Drawing style<select id="exportStyle">
           <option value="current">Current canvas style</option>
           <option value="smooth">Smooth</option>
@@ -663,7 +668,7 @@ See the Credits and Notices included with this suite.
           <option value="2">200% · double dimensions</option>
           <option value="4">400% · four times dimensions</option>
           <option value="8">800% · eight times dimensions</option>
-        </select></label><label class="hidden" id="sequenceRateField">PNG sequence frame rate<select id="sequenceRate">
+        </select></label><label class="hidden" id="sequenceRateField">Frame rate<select id="sequenceRate">
           <option value="12">12 fps</option>
           <option value="24" selected="">24 fps</option>
           <option value="30">30 fps</option>
@@ -784,6 +789,6 @@ See the Credits and Notices included with this suite.
       SOFTWARE.
     </script>
     <!-- JAGO_TOOLBAR -->
-    <!-- STUDIO_ENGINE -->
+    <!-- STUDIO_MEDIA --><!-- STUDIO_ENGINE -->
   </body>
 </html>

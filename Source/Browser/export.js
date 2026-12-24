@@ -7,7 +7,8 @@ function exportSummary() {
   const format = $('exportFormat').value,
     seconds = clamp(Math.round(+$('exportSeconds').value || 3), 1, 12),
     { duration, schedule } = gifSchedule(seconds),
-    animated = format === 'gif' || format === 'sequence';
+    outside = outsideFormats[format],
+    animated = format === 'gif' || format === 'sequence' || !!outside?.animated;
   $('exportSummary').textContent =
     project.width +
     ' × ' +
@@ -17,19 +18,23 @@ function exportSummary() {
     ' drawing frames' +
     (animated ? ' · ' + duration.toFixed(2) + ' second loop' : '');
   $('secondsField').classList.toggle('hidden', !animated || project.frames.length > 1);
-  $('sequenceRateField').classList.toggle('hidden', format !== 'sequence');
+  $('sequenceRateField').classList.toggle('hidden', format !== 'sequence' && !outside?.rate);
+  $('exportTransparent').closest('label').classList.toggle('hidden', !!outside?.opaque);
   $('downloadExport').innerHTML =
     icon('export') +
     'Export ' +
-    (format === 'gif'
+    (outside
+      ? outside.label
+      : format === 'gif'
       ? 'GIF'
       : format === 'sheet'
         ? 'sprite sheet'
         : format === 'sequence'
           ? 'PNG sequence'
           : 'PNG');
-  $('exportNote').textContent =
-    format === 'gif'
+  $('exportNote').textContent = outside
+    ? outside.note
+    : format === 'gif'
       ? 'GIF uses 256 colours per image. ' +
         schedule.length +
         ' images to render. Hard transparency; maximum 240 images and 1280 px per side.'
@@ -143,7 +148,16 @@ $('downloadExport').onclick = async () => {
     $('exportProgress').classList.remove('hidden');
     $('exportProgress').value = 0;
     let blob, name;
-    if (format === 'sequence') {
+    if (outsideFormats[format]) {
+      ({ blob, name } = await exportOutside(
+        format,
+        { seconds, fps: +$('sequenceRate').value, w, h, transparent, style, cell },
+        (done, total) => {
+          $('exportProgress').value = done / total;
+          button.textContent = 'Rendering ' + done + ' / ' + total;
+        }
+      ));
+    } else if (format === 'sequence') {
       blob = await exportPNGSequence(
         { seconds, fps: +$('sequenceRate').value, w, h, transparent, style, pixelSize: cell },
         (done, total) => {

@@ -21,6 +21,7 @@
   "draw-panel.js",
   "gif.js",
   "png-sequence.js",
+  "outside-exports.js",
   "export.js",
   "colour-picker.js",
   "paper-size.js",

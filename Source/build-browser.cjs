@@ -51,6 +51,12 @@ function buildBrowser() {
     '<script>\n' + readSource('look.js') + '\n' + readSource('toolbar.js') + '\n</script>'
   );
 
+  html = fillSlot(
+    html,
+    '<!-- STUDIO_MEDIA -->',
+    '<script>\n' + fs.readFileSync(path.join(__dirname, 'Vendor/mediabunny.min.js'), 'utf8').replace(/<\/script/gi, '<\\/script') + '\n</script>\n'
+  );
+
   // Keep one app script: the feature files share state and extend earlier functions.
   const app = files.map((file) => `// Source: ${file}\n${readSource(file)}`).join('\n');
   html = fillSlot(
