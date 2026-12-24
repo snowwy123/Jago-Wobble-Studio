@@ -107,13 +107,15 @@ function syncBrushUI() {
   $('stampPatternMode').value = stampSettings.patternMode || 'stamps';
   $('patternControls').classList.toggle('hidden', !patterned);
   $('patternModeField').classList.toggle('hidden', !patterned);
-  $('densityControl').classList.toggle('hidden', stampSettings.tip !== 'dither');
+  const flow = flowTips.includes(stampSettings.tip);
+  $('densityControl').classList.toggle('hidden', stampSettings.tip !== 'dither' && !flow);
+  $('densityControl').querySelector('label').firstChild.nodeValue = flow ? 'Ink in the brush' : 'Dither coverage';
   $('stampPatternScale').disabled = false;
   const custom = !!project.brushTips?.[stampSettings.tip],
-    rotatable = custom || ['chalk', 'flecks', 'stipple'].includes(stampSettings.tip) || individual;
-  $('stampSpacingControl').classList.toggle('hidden', stampSettings.mode === 'single');
+    rotatable = custom || ['chalk', 'flecks', 'stipple', 'drymarker'].includes(stampSettings.tip) || individual;
+  $('stampSpacingControl').classList.toggle('hidden', flow || stampSettings.mode === 'single');
   $('stampRotationControl').classList.toggle('hidden', !rotatable);
-  $('stampFollowControl').classList.toggle('hidden', stampSettings.mode === 'single');
+  $('stampFollowControl').classList.toggle('hidden', stampSettings.tip === 'wetink' || stampSettings.mode === 'single');
   $('stampColourControl').classList.toggle('hidden', !custom);
   $('patternHint').textContent = individual
     ? 'Each dab carries its own pattern. Pattern size controls its dots or lines separately from brush width. Pattern angle turns the texture inside each dab. Stamp rotation and Follow stroke turn the whole dab.'

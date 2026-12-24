@@ -12,6 +12,7 @@
   "shortcuts.js",
   "motion.js",
   "brushes.js",
+  "flow-brushes.js",
   "workflow.js",
   "interface.js",
   "examples.js",

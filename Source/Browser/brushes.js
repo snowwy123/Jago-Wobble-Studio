@@ -322,6 +322,11 @@ function drawStamp(c, op, tick, cell = 1) {
     settings.motionPlacement === 'individual'
       ? legacyPathPoints({ ...op, animate: false }, tick)
       : pathPoints(op, tick);
+  if (flowTips.includes(settings.tip)) {
+    drawFlow(c, op, paths, settings, cell);
+    applyStampTexture(c, op, tick, cell);
+    return;
+  }
   const aligned = stampPatternAligned(settings);
   const points = stampPositions(op, paths),
     tip = tipCanvas(

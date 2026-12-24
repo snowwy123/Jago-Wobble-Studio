@@ -198,6 +198,9 @@ See the Credits and Notices included with this suite.
             <canvas id="brushPreviewCanvas" width="480" height="200" aria-label="Brush stroke preview on canvas paper"></canvas>
             <p id="brushPreviewLabel" class="help"></p>
             <div id="stampBasicSlot"></div>
+              <div id="densityControl">
+                <label class="slide">Dither coverage<input id="stampDensity" type="range" min="5" max="100" value="50" step="1"><output id="stampDensityValue" data-own="" data-unit="%">50</output></label>
+              </div>
             <div id="patternControls">
               <label id="patternModeField">Pattern layout<select id="stampPatternMode">
                   <option value="aligned">Continuous pattern</option>
@@ -205,9 +208,6 @@ See the Credits and Notices included with this suite.
                 </select></label>
               <label class="slide">Pattern size<input id="stampPatternScale" type="range" min="1" max="24" value="2" step="1"><output id="stampPatternScaleValue" data-own="" data-unit="px">2</output></label>
               <label class="slide">Pattern angle<input id="stampPatternAngle" type="range" min="-180" max="180" value="0" step="1"><output id="stampPatternAngleValue" data-own="" data-unit="°">0</output></label>
-              <div id="densityControl">
-                <label class="slide">Dither coverage<input id="stampDensity" type="range" min="5" max="100" value="50" step="1"><output id="stampDensityValue" data-own="" data-unit="%">50</output></label>
-              </div>
               <p id="patternHint" class="help"></p>
             </div>
             <label>Placement<select id="stampMode">
