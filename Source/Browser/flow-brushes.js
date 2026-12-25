@@ -63,7 +63,7 @@ function drawFlow(c, op, paths, settings, cell) {
       c.arc(x, y, bump, 0, Math.PI * 2);
       c.fill();
     }
-    if (!hard && size > 5) rimInk(c, list, size, cell, load);
+    if (!hard && size > 5) rimInk(c, list, size, cell, load, restLength(op, settings));
   } else {
     // A chisel nib made of bristles. Each one skips more as the stroke uses up its ink.
     const n = Math.max(3, Math.min(72, Math.round(size / (hard ? 0.8 : 1)))),
@@ -109,8 +109,15 @@ function drawFlow(c, op, paths, settings, cell) {
   c.restore();
 }
 
+// A wobble changes how long a line is. Blots are placed by its length at rest, so they stay put while it moves.
+function restLength(op, settings) {
+  if (!op.animate && !op.motion) return undefined;
+  const still = { ...op, animate: false, motion: undefined, brush: { ...settings, mode: 'continuous', spacing: 0.07 } };
+  return stampPositions(still, pathPoints(still, 0)).length;
+}
+
 // Colour gathers at the edge of a wet stroke as it dries.
-function rimInk(c, list, size, cell, load) {
+function rimInk(c, list, size, cell, load, rest = list.length) {
   let x0 = Infinity,
     y0 = Infinity,
     x1 = -Infinity,
@@ -149,7 +156,7 @@ function rimInk(c, list, size, cell, load) {
   const wash = makeCanvas(w, h),
     wc = wash.getContext('2d');
   for (let k = 0; k < list.length; k += 6) {
-    if (random(k * 97 + list.length) > 0.45) continue;
+    if (random(k * 97 + rest) > 0.45) continue;
     const p = list[k],
       r = size * (0.25 + random(k * 61) * 0.45),
       x = p.x / cell - x0 + (random(k * 13) - 0.5) * size * 0.6,
