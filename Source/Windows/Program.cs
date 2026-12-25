@@ -49,7 +49,8 @@ internal static class Program
         AppRoot = IsTest ? TestRoot : JagoSuiteBootstrap.WorkspaceProfile ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Jago Loop Studio");
         try
         {
-            if (!IsTest)
+            // A tab in Workscape has its own storage, so it can open beside another Wobble.
+            if (!IsTest && JagoSuiteBootstrap.WorkspaceProfile == null)
             {
                 bool first;
                 instance = new Mutex(true, @"Local\JagoLoopStudio." + Environment.UserName, out first);
