@@ -227,3 +227,14 @@ dialog .acts{gap:8px}
 #brushShelf button:hover{background:var(--j-rule)}
 #brushShelf button[aria-pressed=true]{box-shadow:0 0 0 3px var(--j-pick)}
 #stampBrushPanel.drawing-brush :is(#waRecentBrushes,#waBrushFind,label:has(>#savedBrush),#savedBrushStatus,label:has(>#stampMode)){display:none}
+
+/* Every stamp, as a picture */
+#stampShelf{max-height:min(46vh,430px);overflow-y:auto;margin:0 -4px 12px;padding:4px;scrollbar-width:thin}
+#stampShelf section[hidden],#stampShelf button[hidden],#stampShelf p[hidden]{display:none}
+#stampShelf h3{position:sticky;top:-4px;z-index:1;margin:0;padding:7px 0 6px;background:var(--j-panel,#fff);font-size:13px}
+#stampShelf section>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+#stampShelf button{display:flex;flex-direction:column;gap:3px;min-width:0;height:auto;padding:3px 3px 5px;border-radius:10px;background:var(--j-well);font-size:12px;font-weight:600;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+#stampShelf img{width:100%;aspect-ratio:10/7;border-radius:7px;background:#fdf9ef;display:block}
+#stampShelf button:hover{background:var(--j-rule)}
+#stampShelf button[aria-pressed=true]{box-shadow:0 0 0 3px var(--j-pick)}
+#stampBrushPanel.drawing-brush #stampShelf{display:none}

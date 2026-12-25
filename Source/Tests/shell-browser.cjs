@@ -17,7 +17,7 @@ const { chromium } = require('playwright'),
 
     const first = await p.evaluate(() => {
       const seen = [...document.querySelectorAll('button,select,input,textarea')].filter((e) => e.checkVisibility({ checkOpacity: false }) && !e.closest('dialog'));
-      return { count: seen.length - document.querySelectorAll('#palette .swatch,#brushShelf button').length, small: [...document.querySelectorAll('body *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80)) };
+      return { count: seen.length - document.querySelectorAll('#palette .swatch,#brushShelf button,#stampShelf button').length, small: [...document.querySelectorAll('body *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80)) };
     });
     assert.ok(first.count <= 60, String(first.count));
     assert.deepEqual(first.small, []);
@@ -65,7 +65,13 @@ const { chromium } = require('playwright'),
     assert.equal(await shown(), 'edit');
     await p.locator('#toolBar [data-tool=stamp]').click();
     assert.equal(await shown(), 'draw');
-    assert.ok(await p.locator('#savedBrush').isVisible());
+    assert.ok((await p.locator('#stampShelf button').count()) > 25);
+    await p.locator('#waBrushFind').fill('checker');
+    assert.equal(await p.locator('#stampShelf button:visible').count(), 1);
+    await p.locator('#stampShelf button:visible').click();
+    assert.equal(await p.evaluate(() => stampSettings.tip), 'checker');
+    await p.locator('#waBrushFind').fill('');
+    assert.ok(await p.locator('#stampShelf [aria-pressed=true]').isVisible());
     await p.locator('#toolBar [data-tool=pen]').click();
     checks.push('Tasks and tools open their own settings');
 
