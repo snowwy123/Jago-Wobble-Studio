@@ -17,11 +17,28 @@ const { chromium } = require('playwright'),
 
     const first = await p.evaluate(() => {
       const seen = [...document.querySelectorAll('button,select,input,textarea')].filter((e) => e.checkVisibility({ checkOpacity: false }) && !e.closest('dialog'));
-      return { count: seen.length - document.querySelectorAll('#palette .swatch').length, small: [...document.querySelectorAll('body *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80)) };
+      return { count: seen.length - document.querySelectorAll('#palette .swatch,#brushShelf button').length, small: [...document.querySelectorAll('body *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80)) };
     });
     assert.ok(first.count <= 60, String(first.count));
     assert.deepEqual(first.small, []);
-    checks.push(`The first screen shows ${first.count} controls beside the palette, with no tiny text`);
+    checks.push(`The first screen shows ${first.count} controls beside the colours and brush pictures, with no tiny text`);
+
+    for (const [id, tip, size] of [['wetpaint', 'wetpaint', 46], ['charcoal', 'charcoal', 48], ['pen', null, 8]]) {
+      await p.click(`#brushShelf [data-brush=${id}]`);
+      const now = await p.evaluate(() => ({ tool, tip: stampSettings.tip, size: brushSize, title: $('brushName').textContent, on: [...document.querySelectorAll('#brushShelf [aria-pressed=true]')].map((b) => b.dataset.brush) }));
+      assert.equal(now.tool, tip ? 'stamp' : id);
+      if (tip) assert.equal(now.tip, tip);
+      assert.equal(now.size, size);
+      assert.deepEqual(now.on, [id]);
+    }
+    await p.click('#brushShelf [data-brush=wetpaint]');
+    await p.evaluate(() => { brushSize = 70; syncBrushUI(); });
+    await p.keyboard.press('b');
+    assert.deepEqual(await p.evaluate(() => [tool, brushSize]), ['pen', 8]);
+    await p.click('#brushShelf [data-brush=wetpaint]');
+    assert.equal(await p.evaluate(() => brushSize), 70);
+    await p.click('#brushShelf [data-brush=pen]');
+    checks.push('Every brush is a picture in Draw and keeps its own size');
 
     const at = async (x, y) => p.evaluate(([x, y]) => { const r = canvas.getBoundingClientRect(); return [r.left + x * zoom, r.top + y * zoom]; }, [x, y]);
     const draw = async () => {

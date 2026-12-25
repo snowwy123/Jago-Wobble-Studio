@@ -18,7 +18,7 @@ function confirmAction(title, body, action) {
 }
 document
   .querySelectorAll('[data-tool]')
-  .forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+  .forEach((b) => (b.onclick = () => pickTool(b.dataset.tool)));
 document
   .querySelectorAll('[data-color]')
   .forEach((b) => (b.onclick = () => setColour(b.dataset.color)));

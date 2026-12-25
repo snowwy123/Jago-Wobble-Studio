@@ -218,3 +218,12 @@ dialog .acts{gap:8px}
 .wobble-batch-actions { align-items: end; }
 .wobble-batch-actions > label { margin: 0; }
 .wobble-batch-dialog > button { margin-top: 14px; }
+
+/* Every brush, as a picture */
+#brushShelf{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+#brushShelf.hidden{display:none}
+#brushShelf button{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;height:auto;padding:3px 3px 5px;border-radius:10px;background:var(--j-well);font-size:12px;font-weight:600;line-height:1.1;text-align:center}
+#brushShelf canvas{width:100%;height:auto;aspect-ratio:2;border-radius:7px;background:#fdf9ef;display:block}
+#brushShelf button:hover{background:var(--j-rule)}
+#brushShelf button[aria-pressed=true]{box-shadow:0 0 0 3px var(--j-pick)}
+#stampBrushPanel.drawing-brush :is(#waRecentBrushes,#waBrushFind,label:has(>#savedBrush),#savedBrushStatus,label:has(>#stampMode)){display:none}

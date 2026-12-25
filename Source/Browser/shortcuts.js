@@ -34,7 +34,7 @@ document.addEventListener('keydown', (e) => {
     match = toolDefs.find((t) => t[2].toLowerCase() === k);
   if (match) {
     e.preventDefault();
-    setTool(match[0]);
+    pickTool(match[0]);
     return;
   }
   if (k === ' ') {

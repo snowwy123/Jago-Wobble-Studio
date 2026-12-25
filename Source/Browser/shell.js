@@ -49,14 +49,16 @@
     flash(e);
   }
   function collect(add) {
-    for (const [id, name, key] of toolDefs) add(name, 'Tool · ' + key, () => setTool(id));
+    for (const [id, name, key] of toolDefs) add(name, 'Tool · ' + key, () => pickTool(id));
+    for (const [id, name] of shelfBrushes.slice(4)) add(name + (id === 'stamps' ? '' : ' brush'), 'Draw · Brushes', () => { showPanel('draw'); chooseShelfBrush(id); });
+    for (const preset of oddLittleMarks) add(preset.name, 'Draw · Stamps', () => { showPanel('draw'); setTool('stamp'); useSavedPreset('brushes', 'starter:' + (builtinTips.length + oddLittleMarks.indexOf(preset))); });
     for (const section of all('#panel>[data-panel]')) {
       const where = places[section.dataset.panel];
       for (const label of all('label', section)) add(nameOf(label), label.closest('details') ? own(label.closest('details').querySelector('summary')) : where, () => reveal(label));
       for (const s of all('summary', section)) add(own(s), where, () => reveal(s));
       for (const b of all('button', section)) {
         const name = (b.textContent.trim() || b.title).replace(/…$/, '');
-        if (name.length < 3 || b.matches('.swatch,.layer *,#waRecentBrushes *')) continue;
+        if (name.length < 3 || b.matches('.swatch,.layer *,#waRecentBrushes *,#brushShelf *')) continue;
         add(name, where, () => {
           reveal(b);
           if (/…$/.test(b.textContent)) b.click();

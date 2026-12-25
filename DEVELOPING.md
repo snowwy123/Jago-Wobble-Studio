@@ -27,3 +27,7 @@ Ink line, Soft pencil and Charcoal live in `drawing-brushes.js` and join the flo
 ## Wet paint and Smudge (1.18)
 
 `wet-paint.js` adds two stamp tips. `drawWithExtras` notes the layer canvas in `paintUnder` before a stroke is drawn; the bristles read it, carry the colour and mix it as pigment. Layers always redraw strokes in order, so the result repeats exactly. Only the active layer is picked up. Check: wet-paint-browser.cjs.
+
+## Brush pictures (1.19)
+
+`brush-shelf.js` puts every drawing brush at the top of Draw as a picture, painted by the real brush. The first four are rail tools; the rest are stamp tips from `flowTips`; Stamps opens the stamp list. Each keeps its own size and settings while the page is open (`shelfMemory`). Add a new drawing brush to `shelfBrushes` as well as `flowTips`.
