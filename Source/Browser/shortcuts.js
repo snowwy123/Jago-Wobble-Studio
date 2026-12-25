@@ -43,6 +43,7 @@ document.addEventListener('keydown', (e) => {
   } else if (k === 'o') $('onionBtn').click();
   else if (k === 'd') addFrame(true);
   else if (k === 'x') setColour(previousColour);
+  else if (k === 'z') setRenderStyle(project.renderStyle === 'pixel' ? 'smooth' : 'pixel');
   else if (k === '0') fit();
   else if (k === '\\') $('focusCanvas').click();
   else if (k === 'arrowleft') {

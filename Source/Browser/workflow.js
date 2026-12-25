@@ -271,6 +271,7 @@ validateProject = function (v) {
           if (!builtinTips.includes(op.brush.tip) && !v.brushTips?.[op.brush.tip])
             throw Error('A custom brush tip is missing');
         }
+        if (op.crisp !== undefined && typeof op.crisp !== 'boolean') delete op.crisp;
         if (op.alphaLock !== undefined && typeof op.alphaLock !== 'boolean')
           throw Error('Invalid alpha lock');
         if (op.behind !== undefined && typeof op.behind !== 'boolean') throw Error('Invalid fill order');

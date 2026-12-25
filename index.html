@@ -229,6 +229,10 @@ dialog .download-link{display:inline-flex;align-items:center;height:36px;padding
 kbd{font:600 13px var(--j-face);background:var(--j-well);border-radius:6px;padding:2px 7px}
 .shortcut-grid{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
 .shortcut-grid kbd{justify-self:end}
+dialog.lookAsk{width:min(420px,92vw)}
+.lookAsk p{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 16px}
+.lookAsk input{display:block;width:100%;height:42px;border:0;border-radius:9px;background:var(--j-well);color:var(--j-text);font:600 15px var(--j-face);padding:0 12px;margin-bottom:16px}
+.lookAskRow{display:flex;justify-content:flex-end;gap:8px}
 #finder{width:min(520px,92vw);margin-top:12vh;padding:0;overflow:hidden}
 #finderQuery{width:100%;height:60px;border:0;border-bottom:1px solid var(--j-rule);background:none;color:inherit;font:600 18px var(--j-face);padding:0 20px;outline:0}
 #finderResults{padding:8px;max-height:46vh;overflow:auto}
@@ -461,6 +465,24 @@ dialog .acts{gap:8px}
 }
 
 .between-preview{display:grid;place-items:center;min-height:160px;background:#e9e4da;border-radius:10px;overflow:hidden}.between-preview canvas{display:block;max-width:100%;max-height:280px}
+/* Smooth or pixel lines, one click from the paper. */
+.lineLook { display: flex; align-items: center; gap: 6px; margin: 0 4px; }
+.lineLook .seg button { height: 32px; padding: 0 12px; }
+.lineLook select { height: 32px; width: 74px; }
+.lineLook .seg { margin: 0; }
+.lineLook .seg button { gap: 0; justify-content: center; }
+.lineLook .seg button[aria-pressed="true"]:enabled { background: var(--j-on); color: var(--j-onText); }
+.lineLook select { border: 0; border-radius: 9px; background: var(--j-well); padding: 0 6px; font-weight: 600; }
+/* Messages sit over the paper, clear of the timeline's buttons. */
+#toast { top: 76px; bottom: auto; }
+.direction-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.direction-controls > label { display: flex; align-items: center; gap: 8px; margin: 0; width: auto; }
+.direction-controls > details[open] { flex: 1 1 100%; order: 3; }
+.wobble-animation-workshop .row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.wobble-animation-workshop .row > button { margin-bottom: 10px; }
+.wobble-batch-actions { align-items: end; }
+.wobble-batch-actions > label { margin: 0; }
+.wobble-batch-dialog > button { margin-top: 14px; }
 
     </style>
   </head>
@@ -525,21 +547,13 @@ dialog .acts{gap:8px}
         <button id="fitBtn" title="Fit the paper (0)">Fit</button>
         <button id="zoomIn" class="sq" title="Zoom in" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
         <button id="focusCanvas" class="sq" aria-pressed="false" title="Paper only (\)" aria-label="Paper only"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+        <span class="lineLook"><span class="seg" role="group" aria-label="Lines"><button id="smoothStyle" aria-pressed="true" title="Smooth lines (Z)">Smooth</button><button id="pixelStyle" aria-pressed="false" title="Pixel lines (Z)">Pixel</button></span><select class="hidden" id="pixelSize" title="Pixel size" aria-label="Pixel size"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4" selected="">4 px</option><option value="6">6 px</option><option value="8">8 px</option><option value="12">12 px</option></select></span>
         <button id="viewBtn" popovertarget="viewMenu" title="Paper and view"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="word">Paper</span></button>
         <label class="live" title="Play every wiggle while you draw"><input id="quickMotion" class="switch" type="checkbox" checked aria-label="Live motion"/><span id="activityStatus" class="word">Live motion on</span></label>
       </div>
       <button id="surprise" title="Four ways to bring this layer to life"><svg class="i" viewBox="0 0 24 24"><path d="M2 16C5 1 10 2 8 14s8 13 7-1 8-9 7 1"/></svg><span class="word">Explore motion</span></button>
       <div id="viewMenu" data-stay class="menu fields" popover>
-        <div class="seg" role="group" aria-label="Drawing style"><button id="smoothStyle" aria-pressed="true" title="Smooth drawing">Smooth</button><button id="pixelStyle" aria-pressed="false" title="Crisp pixel drawing">Pixel</button></div>
         <div id="pixelSettings" class="hidden">
-          <label>Pixel size<select id="pixelSize">
-              <option value="1">1 px</option>
-              <option value="2">2 px</option>
-              <option value="3">3 px</option>
-              <option value="4" selected="">4 px</option>
-              <option value="6">6 px</option>
-              <option value="8">8 px</option>
-              <option value="12">12 px</option></select></label>
           <p id="pixelGridSize" class="help"></p>
         </div>
         <div class="acts"><button id="dimensions" class="btn" title="Resize the paper">960 × 640</button><button id="actualBtn" class="btn" title="View actual canvas pixels">100%</button></div>
@@ -1146,7 +1160,7 @@ dialog .acts{gap:8px}
       <p>Draw something. It starts to wiggle when you let go; turn off Wiggle new marks for steady ink. Add frames for bigger movement, and use layers to move parts separately.</p>
       <div class="shortcut-grid">
         <span>Pen / pencil / marker / spray</span><kbd>B / P / M / A</kbd><span>Eraser / fill / colour picker</span><kbd>E / F / I</kbd><span>Line / rectangle / ellipse</span><kbd>L / R / C</kbd><span>Triangle / star / heart</span><kbd>T / S / G</kbd><span>Diamond / arrow / hexagon</span><kbd>Q / Y / N</kbd><span>Play / pause</span><kbd>Space</kbd><span>Undo / redo</span><kbd>Ctrl Z / Ctrl Shift Z</kbd><span>Previous / next frame</span><kbd>← / →</kbd><span>Duplicate frame / onion skin</span><kbd>D / O</kbd><span>Brush size / swap colour</span><kbd>[ ] / X</kbd><span>Move layer artwork</span><kbd>V + drag</kbd><span>Pan / zoom / fit</span><kbd>H + drag / wheel / 0</kbd><span>Straight angles / square / circle</span><kbd>Shift + draw</kbd><span>Save project / export</span><kbd>Ctrl S / Ctrl E</kbd>
-      <span>Stamp brush / box / lasso selection</span><kbd>J / U / K</kbd><span>Paper only</span><kbd>\</kbd><span>Find anything</span><kbd>Ctrl K</kbd></div>
+      <span>Stamp brush / box / lasso selection</span><kbd>J / U / K</kbd><span>Smooth / pixel lines</span><kbd>Z</kbd><span>Paper only</span><kbd>\</kbd><span>Find anything</span><kbd>Ctrl K</kbd></div>
       <h3>Pixel art</h3>
       <p>Choose Pixel under Paper to see any drawing in blocks; your strokes stay the same. For true pixel art, start a Pixel art canvas in New drawing: it has a 1 px pen, a fixed grid and crisp exports.</p>
       <h3>Moving and selecting</h3>
@@ -1320,7 +1334,18 @@ function finder(collect,blocked=()=>false){
  addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();dlg.open?dlg.close():open()}},true);
  return open;
 }
-return {all,icon,hooks,range,dress,fill,slides,paint,choose,segments,syncSegments,pick,menus,placeSend,own,flash,finder};
+/* ---------- Questions ---------- */
+// sure() asks before something is replaced or removed; ask() asks for a name. Both wait for an answer.
+function question(text,ok,value){return new Promise(done=>{
+ const dlg=document.createElement('dialog'),form=document.createElement('form'),words=document.createElement('p'),row=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button'),box=value===undefined?null:document.createElement('input');
+ dlg.className='lookAsk';form.method='dialog';words.textContent=text;words.id='lookAskText';dlg.setAttribute('aria-labelledby',words.id);row.className='lookAskRow';yes.className='primary';yes.textContent=ok;yes.value='yes';no.type='button';no.textContent='Cancel';no.onclick=()=>dlg.close('');
+ if(box){box.value=value;box.setAttribute('aria-labelledby',words.id);box.autocomplete='off'}
+ row.append(no,yes);form.append(words,...(box?[box]:[]),row);dlg.append(form);document.body.append(dlg);
+ for(const type of ['keydown','keyup'])dlg.addEventListener(type,e=>e.stopPropagation());
+ dlg.onclose=()=>{const agreed=dlg.returnValue==='yes';dlg.remove();done(box?agreed?box.value:null:agreed)};dlg.showModal();(box||yes).focus();box?.select();
+})}
+const sure=(text,ok='Continue')=>question(text,ok),ask=(text,value='',ok='Save')=>question(text,ok,value);
+return {all,sure,ask,icon,hooks,range,dress,fill,slides,paint,choose,segments,syncSegments,pick,menus,placeSend,own,flash,finder};
 })();
 
 // SPDX-License-Identifier: MIT
@@ -2196,6 +2221,7 @@ function updateStyleControls() {
   $('smoothStyle').setAttribute('aria-pressed', String(!pixel));
   $('pixelStyle').setAttribute('aria-pressed', String(pixel));
   $('pixelSettings').classList.toggle('hidden', !pixel);
+  $('pixelSize').classList.toggle('hidden', !pixel);
   $('pixelSize').value = project.pixelSize;
   $('pixelGridSize').textContent =
     `${Math.ceil(project.width / project.pixelSize)} × ${Math.ceil(project.height / project.pixelSize)} grid`;
@@ -3823,6 +3849,7 @@ document.addEventListener('keydown', (e) => {
   } else if (k === 'o') $('onionBtn').click();
   else if (k === 'd') addFrame(true);
   else if (k === 'x') setColour(previousColour);
+  else if (k === 'z') setRenderStyle(project.renderStyle === 'pixel' ? 'smooth' : 'pixel');
   else if (k === '0') fit();
   else if (k === '\\') $('focusCanvas').click();
   else if (k === 'arrowleft') {
@@ -4793,6 +4820,16 @@ function drawSymmetry(c, source, spec, cell = 1) {
   c.restore();
 }
 
+// Pixel lines hold whole pixels. Part-covered cells print or stay empty in a fixed 4 x 4 order, so soft brushes become dithering.
+const crispOrder = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (0.14 + (n / 16) * 0.5) * 255);
+function crispPixels(c) {
+  const { width, height } = c.canvas,
+    image = c.getImageData(0, 0, width, height),
+    d = image.data;
+  for (let y = 0, i = 3; y < height; y++) for (let x = 0; x < width; x++, i += 4) if (d[i]) d[i] = d[i] > crispOrder[(y & 3) * 4 + (x & 3)] ? 255 : 0;
+  c.putImageData(image, 0, 0);
+}
+
 function drawWithExtras(c, op, tick, cell = 1) {
   const w = c.canvas.width,
     h = c.canvas.height,
@@ -4807,11 +4844,13 @@ function drawWithExtras(c, op, tick, cell = 1) {
       source.getContext('2d').drawImage(tmp, 0, 0);
       drawSymmetry(tc, source, spec, cell);
     }
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
     tc.globalCompositeOperation = 'destination-in';
     tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
     tc.fillRect(0, 0, w, h);
   } else if (op.tool === 'spray' && op.spray) {
     drawSpray(tc, paintOp, tick, cell);
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
     tc.globalCompositeOperation = 'destination-in';
     tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
     tc.fillRect(0, 0, w, h);
@@ -4912,6 +4951,7 @@ drawPixelOp = function (c, op, tick, cell) {
 };
 
 function configureNewStroke(op) {
+  if (op.tool === 'stamp' || op.tool === 'spray') op.crisp = true;
   if (op.mirror)
     op.symmetry = {
       mode: symmetrySettings.mode,
@@ -5550,6 +5590,7 @@ validateProject = function (v) {
           if (!builtinTips.includes(op.brush.tip) && !v.brushTips?.[op.brush.tip])
             throw Error('A custom brush tip is missing');
         }
+        if (op.crisp !== undefined && typeof op.crisp !== 'boolean') delete op.crisp;
         if (op.alphaLock !== undefined && typeof op.alphaLock !== 'boolean')
           throw Error('Invalid alpha lock');
         if (op.behind !== undefined && typeof op.behind !== 'boolean') throw Error('Invalid fill order');
@@ -11797,8 +11838,8 @@ const guide=document.createElement('button');guide.type='button';guide.textConte
  const render=()=>{const q=dlg.querySelector('#shelfSearch').value.toLowerCase(),fav=dlg.querySelector('#shelfFavourites').checked;dlg.querySelector('#shelfItems').innerHTML=records.filter(x=>(!fav||x.favourite)&&[x.name,x.studio,x.tags].join(' ').toLowerCase().includes(q)).map(x=>'<article style="border-top:1px solid var(--line,#aaa);padding:12px 0"><b>'+esc(x.name)+'</b><p>'+esc(x.studio)+' · '+esc(x.tags||'')+'</p><div class="suite-row"><button data-open="'+x.key+'">Bring into this studio</button><button data-star="'+x.key+'">'+(x.favourite?'Unfavourite':'Favourite')+'</button><button data-remove="'+x.key+'">Remove shelf copy</button></div></article>').join('')||'<p>No matching items. Keep current work to add one.</p>'};
  const refresh=async()=>{try{records=(await request('list')).items;render();status(records.length+' items on your shelf.')}catch(e){status(e.message)}};
  dlg.querySelector('#shelfSearch').oninput=render;dlg.querySelector('#shelfFavourites').onchange=render;dlg.querySelector('#shelfRefresh').onclick=refresh;
- dlg.querySelector('#shelfPublish').onclick=async()=>{try{status('Preparing an editable original and a compact preview…');const pack=await adapter.export({scope:'whole',count:1,seconds:1,fps:1,maxEdge:512,alpha:true,original:true,separate:false,progress:()=>{}});JagoSuite.validate(pack);const name=pack.name,tags=prompt('Optional tags for this shelf item','');if(tags===null)return;await request('publish',{text:JSON.stringify(pack),name,tags:tags.slice(0,160)});await refresh();status('Copy kept. Your original project remains in this studio.')}catch(e){status(e.message)}};
- dlg.querySelector('#shelfItems').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{b.disabled=true;if(b.dataset.open){const data=await request('get',{key:b.dataset.open});dlg.close();await JagoSuite.receive(JSON.parse(data.text));}else if(b.dataset.star){await request('favourite',{key:b.dataset.star});await refresh();}else if(b.dataset.remove){if(!confirm('Remove this shelf copy? Your source document is unaffected.'))return;await request('remove',{key:b.dataset.remove});await refresh();}}catch(e){status(e.message)}finally{b.disabled=false}};await refresh();}
+ dlg.querySelector('#shelfPublish').onclick=async()=>{try{status('Preparing an editable original and a compact preview…');const pack=await adapter.export({scope:'whole',count:1,seconds:1,fps:1,maxEdge:512,alpha:true,original:true,separate:false,progress:()=>{}});JagoSuite.validate(pack);const name=pack.name,tags=await JagoLook.ask('Optional tags for this shelf item','');if(tags===null)return;await request('publish',{text:JSON.stringify(pack),name,tags:tags.slice(0,160)});await refresh();status('Copy kept. Your original project remains in this studio.')}catch(e){status(e.message)}};
+ dlg.querySelector('#shelfItems').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{b.disabled=true;if(b.dataset.open){const data=await request('get',{key:b.dataset.open});dlg.close();await JagoSuite.receive(JSON.parse(data.text));}else if(b.dataset.star){await request('favourite',{key:b.dataset.star});await refresh();}else if(b.dataset.remove){if(!await JagoLook.sure('Remove this shelf copy? Your source document is unaffected.','Remove'))return;await request('remove',{key:b.dataset.remove});await refresh();}}catch(e){status(e.message)}finally{b.disabled=false}};await refresh();}
  window.JagoResourceShelf={bind(a){adapter=a;const add=()=>{const menu=document.querySelector('.suite-resource-menu');if(!menu){setTimeout(add,200);return;}const b=document.createElement('button');b.textContent='Shared shelf…';b.onclick=open;menu.append(b)};add()},open,request};
 })();
 
@@ -12287,8 +12328,8 @@ function wobbleExploreMotion(){
       const label=document.createElement('strong');label.textContent=motionNames[motion.type]+' · '+motion.amount+' strength · '+motion.speed+' cycles';
       const apply=document.createElement('button');apply.textContent='Apply to active layer';
       apply.onclick=()=>{if(project!==owner||activeLayer()!==layer)return close();if(!canDraw())return;motionDraft=copy(motion);applyMotionToLayer();status.textContent=motionNames[motion.type]+' applied. Undo restores the previous motion.';};
-      const save=document.createElement('button');save.textContent='Save favourite…';save.onclick=()=>{
-        const name=prompt('Name this motion preset',motionNames[motion.type]);if(!name?.trim())return;
+      const save=document.createElement('button');save.textContent='Save favourite…';save.onclick=async()=>{
+        const name=await JagoLook.ask('Name this motion preset',motionNames[motion.type]);if(!name?.trim())return;
         if(studioLibrary.motions.length>=30)return status.textContent='Your motion library has 30 presets. Export or remove some first.';
         studioLibrary.motions.push({name:name.trim().slice(0,50),motion:copy(motion)});saveLibrary();status.textContent='Saved in Motion presets. Export your library to back it up.';
       };
@@ -12950,8 +12991,8 @@ const sharingRoute=document.createElement('button');sharingRoute.id='waSharing';
         });
       }
     }
-    for (const b of all('#appMenu button:not(.narrow),#framesMenu button,#surprise,#exportBtn,#saveBtn,#sendSlot button,#onionSettingsBtn,#dimensions,#actualBtn,#focusCanvas'))
-      add(b.id === 'dimensions' ? 'Paper size' : b.id === 'actualBtn' ? 'Actual size' : (b.textContent.trim() || b.title.replace(/ \(.*/, '')).replace(/…$/, ''), b.closest('#timeline') ? 'Flipbook' : b.closest('#stage') ? 'View' : 'Wobble menu', () => b.click());
+    for (const b of all('#appMenu button:not(.narrow),#framesMenu button,#surprise,#exportBtn,#saveBtn,#sendSlot button,#onionSettingsBtn,#dimensions,#actualBtn,#focusCanvas,#smoothStyle,#pixelStyle'))
+      add(b.id === 'dimensions' ? 'Paper size' : b.id === 'actualBtn' ? 'Actual size' : /Style$/.test(b.id) ? b.textContent + ' lines' : (b.textContent.trim() || b.title.replace(/ \(.*/, '')).replace(/…$/, ''), b.closest('#timeline') ? 'Flipbook' : b.closest('#stage') ? 'View' : 'Wobble menu', () => b.click());
     for (const label of all('#viewMenu label'))
       add(nameOf(label), 'Paper', () => {
         if (!$('viewMenu').matches(':popover-open')) $('viewMenu').showPopover({ source: $('viewBtn') });

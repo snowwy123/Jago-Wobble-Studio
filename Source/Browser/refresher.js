@@ -118,8 +118,8 @@ function wobbleExploreMotion(){
       const label=document.createElement('strong');label.textContent=motionNames[motion.type]+' · '+motion.amount+' strength · '+motion.speed+' cycles';
       const apply=document.createElement('button');apply.textContent='Apply to active layer';
       apply.onclick=()=>{if(project!==owner||activeLayer()!==layer)return close();if(!canDraw())return;motionDraft=copy(motion);applyMotionToLayer();status.textContent=motionNames[motion.type]+' applied. Undo restores the previous motion.';};
-      const save=document.createElement('button');save.textContent='Save favourite…';save.onclick=()=>{
-        const name=prompt('Name this motion preset',motionNames[motion.type]);if(!name?.trim())return;
+      const save=document.createElement('button');save.textContent='Save favourite…';save.onclick=async()=>{
+        const name=await JagoLook.ask('Name this motion preset',motionNames[motion.type]);if(!name?.trim())return;
         if(studioLibrary.motions.length>=30)return status.textContent='Your motion library has 30 presets. Export or remove some first.';
         studioLibrary.motions.push({name:name.trim().slice(0,50),motion:copy(motion)});saveLibrary();status.textContent='Saved in Motion presets. Export your library to back it up.';
       };

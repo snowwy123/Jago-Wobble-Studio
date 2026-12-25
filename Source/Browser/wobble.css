@@ -200,3 +200,21 @@ dialog .acts{gap:8px}
 }
 
 .between-preview{display:grid;place-items:center;min-height:160px;background:#e9e4da;border-radius:10px;overflow:hidden}.between-preview canvas{display:block;max-width:100%;max-height:280px}
+/* Smooth or pixel lines, one click from the paper. */
+.lineLook { display: flex; align-items: center; gap: 6px; margin: 0 4px; }
+.lineLook .seg button { height: 32px; padding: 0 12px; }
+.lineLook select { height: 32px; width: 74px; }
+.lineLook .seg { margin: 0; }
+.lineLook .seg button { gap: 0; justify-content: center; }
+.lineLook .seg button[aria-pressed="true"]:enabled { background: var(--j-on); color: var(--j-onText); }
+.lineLook select { border: 0; border-radius: 9px; background: var(--j-well); padding: 0 6px; font-weight: 600; }
+/* Messages sit over the paper, clear of the timeline's buttons. */
+#toast { top: 76px; bottom: auto; }
+.direction-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.direction-controls > label { display: flex; align-items: center; gap: 8px; margin: 0; width: auto; }
+.direction-controls > details[open] { flex: 1 1 100%; order: 3; }
+.wobble-animation-workshop .row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.wobble-animation-workshop .row > button { margin-bottom: 10px; }
+.wobble-batch-actions { align-items: end; }
+.wobble-batch-actions > label { margin: 0; }
+.wobble-batch-dialog > button { margin-top: 14px; }

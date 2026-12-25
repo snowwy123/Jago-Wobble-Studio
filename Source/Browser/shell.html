@@ -84,21 +84,13 @@ See the Credits and Notices included with this suite.
         <button id="fitBtn" title="Fit the paper (0)">Fit</button>
         <button id="zoomIn" class="sq" title="Zoom in" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
         <button id="focusCanvas" class="sq" aria-pressed="false" title="Paper only (\)" aria-label="Paper only"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+        <span class="lineLook"><span class="seg" role="group" aria-label="Lines"><button id="smoothStyle" aria-pressed="true" title="Smooth lines (Z)">Smooth</button><button id="pixelStyle" aria-pressed="false" title="Pixel lines (Z)">Pixel</button></span><select class="hidden" id="pixelSize" title="Pixel size" aria-label="Pixel size"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4" selected="">4 px</option><option value="6">6 px</option><option value="8">8 px</option><option value="12">12 px</option></select></span>
         <button id="viewBtn" popovertarget="viewMenu" title="Paper and view"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="word">Paper</span></button>
         <label class="live" title="Play every wiggle while you draw"><input id="quickMotion" class="switch" type="checkbox" checked aria-label="Live motion"/><span id="activityStatus" class="word">Live motion on</span></label>
       </div>
       <button id="surprise" title="Four ways to bring this layer to life"><svg class="i" viewBox="0 0 24 24"><path d="M2 16C5 1 10 2 8 14s8 13 7-1 8-9 7 1"/></svg><span class="word">Explore motion</span></button>
       <div id="viewMenu" data-stay class="menu fields" popover>
-        <div class="seg" role="group" aria-label="Drawing style"><button id="smoothStyle" aria-pressed="true" title="Smooth drawing">Smooth</button><button id="pixelStyle" aria-pressed="false" title="Crisp pixel drawing">Pixel</button></div>
         <div id="pixelSettings" class="hidden">
-          <label>Pixel size<select id="pixelSize">
-              <option value="1">1 px</option>
-              <option value="2">2 px</option>
-              <option value="3">3 px</option>
-              <option value="4" selected="">4 px</option>
-              <option value="6">6 px</option>
-              <option value="8">8 px</option>
-              <option value="12">12 px</option></select></label>
           <p id="pixelGridSize" class="help"></p>
         </div>
         <div class="acts"><button id="dimensions" class="btn" title="Resize the paper">960 × 640</button><button id="actualBtn" class="btn" title="View actual canvas pixels">100%</button></div>
@@ -705,7 +697,7 @@ See the Credits and Notices included with this suite.
       <p>Draw something. It starts to wiggle when you let go; turn off Wiggle new marks for steady ink. Add frames for bigger movement, and use layers to move parts separately.</p>
       <div class="shortcut-grid">
         <span>Pen / pencil / marker / spray</span><kbd>B / P / M / A</kbd><span>Eraser / fill / colour picker</span><kbd>E / F / I</kbd><span>Line / rectangle / ellipse</span><kbd>L / R / C</kbd><span>Triangle / star / heart</span><kbd>T / S / G</kbd><span>Diamond / arrow / hexagon</span><kbd>Q / Y / N</kbd><span>Play / pause</span><kbd>Space</kbd><span>Undo / redo</span><kbd>Ctrl Z / Ctrl Shift Z</kbd><span>Previous / next frame</span><kbd>← / →</kbd><span>Duplicate frame / onion skin</span><kbd>D / O</kbd><span>Brush size / swap colour</span><kbd>[ ] / X</kbd><span>Move layer artwork</span><kbd>V + drag</kbd><span>Pan / zoom / fit</span><kbd>H + drag / wheel / 0</kbd><span>Straight angles / square / circle</span><kbd>Shift + draw</kbd><span>Save project / export</span><kbd>Ctrl S / Ctrl E</kbd>
-      <span>Stamp brush / box / lasso selection</span><kbd>J / U / K</kbd><span>Paper only</span><kbd>\</kbd><span>Find anything</span><kbd>Ctrl K</kbd></div>
+      <span>Stamp brush / box / lasso selection</span><kbd>J / U / K</kbd><span>Smooth / pixel lines</span><kbd>Z</kbd><span>Paper only</span><kbd>\</kbd><span>Find anything</span><kbd>Ctrl K</kbd></div>
       <h3>Pixel art</h3>
       <p>Choose Pixel under Paper to see any drawing in blocks; your strokes stay the same. For true pixel art, start a Pixel art canvas in New drawing: it has a 1 px pen, a fixed grid and crisp exports.</p>
       <h3>Moving and selecting</h3>

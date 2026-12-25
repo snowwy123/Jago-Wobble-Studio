@@ -88,5 +88,16 @@ function finder(collect,blocked=()=>false){
  addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();dlg.open?dlg.close():open()}},true);
  return open;
 }
-return {all,icon,hooks,range,dress,fill,slides,paint,choose,segments,syncSegments,pick,menus,placeSend,own,flash,finder};
+/* ---------- Questions ---------- */
+// sure() asks before something is replaced or removed; ask() asks for a name. Both wait for an answer.
+function question(text,ok,value){return new Promise(done=>{
+ const dlg=document.createElement('dialog'),form=document.createElement('form'),words=document.createElement('p'),row=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button'),box=value===undefined?null:document.createElement('input');
+ dlg.className='lookAsk';form.method='dialog';words.textContent=text;words.id='lookAskText';dlg.setAttribute('aria-labelledby',words.id);row.className='lookAskRow';yes.className='primary';yes.textContent=ok;yes.value='yes';no.type='button';no.textContent='Cancel';no.onclick=()=>dlg.close('');
+ if(box){box.value=value;box.setAttribute('aria-labelledby',words.id);box.autocomplete='off'}
+ row.append(no,yes);form.append(words,...(box?[box]:[]),row);dlg.append(form);document.body.append(dlg);
+ for(const type of ['keydown','keyup'])dlg.addEventListener(type,e=>e.stopPropagation());
+ dlg.onclose=()=>{const agreed=dlg.returnValue==='yes';dlg.remove();done(box?agreed?box.value:null:agreed)};dlg.showModal();(box||yes).focus();box?.select();
+})}
+const sure=(text,ok='Continue')=>question(text,ok),ask=(text,value='',ok='Save')=>question(text,ok,value);
+return {all,sure,ask,icon,hooks,range,dress,fill,slides,paint,choose,segments,syncSegments,pick,menus,placeSend,own,flash,finder};
 })();

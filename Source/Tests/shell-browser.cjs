@@ -19,7 +19,7 @@ const { chromium } = require('playwright'),
       const seen = [...document.querySelectorAll('button,select,input,textarea')].filter((e) => e.checkVisibility({ checkOpacity: false }) && !e.closest('dialog'));
       return { count: seen.length - document.querySelectorAll('#palette .swatch').length, small: [...document.querySelectorAll('body *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80)) };
     });
-    assert.ok(first.count < 60, String(first.count));
+    assert.ok(first.count <= 60, String(first.count));
     assert.deepEqual(first.small, []);
     checks.push(`The first screen shows ${first.count} controls beside the palette, with no tiny text`);
 

@@ -203,6 +203,7 @@ function updateStyleControls() {
   $('smoothStyle').setAttribute('aria-pressed', String(!pixel));
   $('pixelStyle').setAttribute('aria-pressed', String(pixel));
   $('pixelSettings').classList.toggle('hidden', !pixel);
+  $('pixelSize').classList.toggle('hidden', !pixel);
   $('pixelSize').value = project.pixelSize;
   $('pixelGridSize').textContent =
     `${Math.ceil(project.width / project.pixelSize)} × ${Math.ceil(project.height / project.pixelSize)} grid`;

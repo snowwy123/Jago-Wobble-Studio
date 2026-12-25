@@ -207,6 +207,10 @@ dialog .download-link{display:inline-flex;align-items:center;height:36px;padding
 kbd{font:600 13px var(--j-face);background:var(--j-well);border-radius:6px;padding:2px 7px}
 .shortcut-grid{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
 .shortcut-grid kbd{justify-self:end}
+dialog.lookAsk{width:min(420px,92vw)}
+.lookAsk p{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 16px}
+.lookAsk input{display:block;width:100%;height:42px;border:0;border-radius:9px;background:var(--j-well);color:var(--j-text);font:600 15px var(--j-face);padding:0 12px;margin-bottom:16px}
+.lookAskRow{display:flex;justify-content:flex-end;gap:8px}
 #finder{width:min(520px,92vw);margin-top:12vh;padding:0;overflow:hidden}
 #finderQuery{width:100%;height:60px;border:0;border-bottom:1px solid var(--j-rule);background:none;color:inherit;font:600 18px var(--j-face);padding:0 20px;outline:0}
 #finderResults{padding:8px;max-height:46vh;overflow:auto}

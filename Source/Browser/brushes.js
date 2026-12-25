@@ -408,6 +408,16 @@ function drawSymmetry(c, source, spec, cell = 1) {
   c.restore();
 }
 
+// Pixel lines hold whole pixels. Part-covered cells print or stay empty in a fixed 4 x 4 order, so soft brushes become dithering.
+const crispOrder = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (0.14 + (n / 16) * 0.5) * 255);
+function crispPixels(c) {
+  const { width, height } = c.canvas,
+    image = c.getImageData(0, 0, width, height),
+    d = image.data;
+  for (let y = 0, i = 3; y < height; y++) for (let x = 0; x < width; x++, i += 4) if (d[i]) d[i] = d[i] > crispOrder[(y & 3) * 4 + (x & 3)] ? 255 : 0;
+  c.putImageData(image, 0, 0);
+}
+
 function drawWithExtras(c, op, tick, cell = 1) {
   const w = c.canvas.width,
     h = c.canvas.height,
@@ -422,11 +432,13 @@ function drawWithExtras(c, op, tick, cell = 1) {
       source.getContext('2d').drawImage(tmp, 0, 0);
       drawSymmetry(tc, source, spec, cell);
     }
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
     tc.globalCompositeOperation = 'destination-in';
     tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
     tc.fillRect(0, 0, w, h);
   } else if (op.tool === 'spray' && op.spray) {
     drawSpray(tc, paintOp, tick, cell);
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
     tc.globalCompositeOperation = 'destination-in';
     tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
     tc.fillRect(0, 0, w, h);
@@ -527,6 +539,7 @@ drawPixelOp = function (c, op, tick, cell) {
 };
 
 function configureNewStroke(op) {
+  if (op.tool === 'stamp' || op.tool === 'spray') op.crisp = true;
   if (op.mirror)
     op.symmetry = {
       mode: symmetrySettings.mode,

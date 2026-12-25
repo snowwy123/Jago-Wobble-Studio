@@ -63,8 +63,8 @@
         });
       }
     }
-    for (const b of all('#appMenu button:not(.narrow),#framesMenu button,#surprise,#exportBtn,#saveBtn,#sendSlot button,#onionSettingsBtn,#dimensions,#actualBtn,#focusCanvas'))
-      add(b.id === 'dimensions' ? 'Paper size' : b.id === 'actualBtn' ? 'Actual size' : (b.textContent.trim() || b.title.replace(/ \(.*/, '')).replace(/…$/, ''), b.closest('#timeline') ? 'Flipbook' : b.closest('#stage') ? 'View' : 'Wobble menu', () => b.click());
+    for (const b of all('#appMenu button:not(.narrow),#framesMenu button,#surprise,#exportBtn,#saveBtn,#sendSlot button,#onionSettingsBtn,#dimensions,#actualBtn,#focusCanvas,#smoothStyle,#pixelStyle'))
+      add(b.id === 'dimensions' ? 'Paper size' : b.id === 'actualBtn' ? 'Actual size' : /Style$/.test(b.id) ? b.textContent + ' lines' : (b.textContent.trim() || b.title.replace(/ \(.*/, '')).replace(/…$/, ''), b.closest('#timeline') ? 'Flipbook' : b.closest('#stage') ? 'View' : 'Wobble menu', () => b.click());
     for (const label of all('#viewMenu label'))
       add(nameOf(label), 'Paper', () => {
         if (!$('viewMenu').matches(':popover-open')) $('viewMenu').showPopover({ source: $('viewBtn') });
