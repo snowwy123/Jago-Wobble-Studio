@@ -1931,7 +1931,14 @@ function artworkKey(fi, layerId) {
     artworkRevision = revision;
     artworkOwner = project;
     artworkSeen.clear();
-    artworkBase = artworkId(JSON.stringify({ ...project, frames: 0, current: 0, activeLayer: 0, name: '' }));
+    // Guides, clips, sound and names never change a drawing. Timing only does when something uses motion.
+    const {
+      frames, current, activeLayer, name, activeClip, animationClips, guideMode, guideSettings, gridSettings,
+      perspectiveSettings, shadePalette, suiteAudio, suiteProjectId, loop, fps, motionLoopSeconds, ...look
+    } = project;
+    look.layers = project.layers.map(({ name, locked, ...layer }) => layer);
+    if (projectHasMotion()) look.timing = motionDuration();
+    artworkBase = artworkId(JSON.stringify(look));
   }
   const at = fi + ':' + (layerId ?? '');
   if (!artworkSeen.has(at)) {
@@ -1960,10 +1967,13 @@ function paintFrameThumbnail(i, entry) {
   tc.restore();
   entry.key = artworkKey(i);
 }
+let frameThumbnailBusyUntil = 0;
+for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input'])
+  addEventListener(type, () => (frameThumbnailBusyUntil = performance.now() + 500), { passive: true, capture: true });
 function refreshFrameThumbnails(delay = 30) {
   clearTimeout(frameThumbnailTimer);
   frameThumbnailTimer = setTimeout(() => {
-    if (drawing || moving || playing || exporting) return refreshFrameThumbnails(250);
+    if (drawing || moving || playing || exporting || performance.now() < frameThumbnailBusyUntil) return refreshFrameThumbnails(250);
     const stale = (i) => {
       const entry = frameThumbnailCache.get(project.frames[i]?.id);
       return entry && entry.key !== artworkKey(i) ? entry : null;
