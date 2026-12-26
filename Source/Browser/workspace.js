@@ -128,12 +128,77 @@ function renderLayers() {
   });
 }
 
+// What a drawing is made of, as a small number: the same number always means the same picture.
+// Undoing, editing one frame or moving about then leaves every other finished drawing usable.
+const artworkIds = new Map();
+let artworkIdNext = 1,
+  artworkRevision = -1,
+  artworkOwner = null,
+  artworkBase = 0,
+  artworkSeen = new Map();
+function artworkId(text) {
+  let id = artworkIds.get(text);
+  if (id) artworkIds.delete(text);
+  else id = artworkIdNext++;
+  artworkIds.set(text, id);
+  if (artworkIds.size > 1200) artworkIds.delete(artworkIds.keys().next().value);
+  return id;
+}
+function artworkKey(fi, layerId) {
+  if (artworkRevision !== revision || artworkOwner !== project) {
+    artworkRevision = revision;
+    artworkOwner = project;
+    artworkSeen.clear();
+    artworkBase = artworkId(JSON.stringify({ ...project, frames: 0, current: 0, activeLayer: 0, name: '' }));
+  }
+  const at = fi + ':' + (layerId ?? '');
+  if (!artworkSeen.has(at)) {
+    const contents = project.frames[fi].contents;
+    artworkSeen.set(at, artworkId(JSON.stringify(layerId === undefined ? contents : contents[layerId] || [])));
+  }
+  return artworkBase + ':' + imageCache.size + ':' + artworkSeen.get(at);
+}
+
+// Frame pictures keep their last drawing on show and are refreshed one at a time between actions.
 const frameThumbnailCache = new Map();
-let frameThumbnailRevision = -1;
+let frameThumbnailTimer = 0,
+  frameThumbnailOwner = null;
+function paintFrameThumbnail(i, entry) {
+  const thumb = entry.canvas,
+    tc = thumb.getContext('2d');
+  tc.setTransform(1, 0, 0, 1, 0, 0);
+  tc.fillStyle = project.transparent ? '#eeedf0' : project.paper;
+  tc.fillRect(0, 0, 174, 108);
+  const scale = Math.min(174 / project.width, 108 / project.height);
+  tc.save();
+  tc.translate((174 - project.width * scale) / 2, (108 - project.height * scale) / 2);
+  tc.scale(scale, scale);
+  tc.imageSmoothingEnabled = project.renderStyle !== 'pixel';
+  tc.drawImage(renderFrame(i, 0, true), 0, 0);
+  tc.restore();
+  entry.key = artworkKey(i);
+}
+function refreshFrameThumbnails(delay = 30) {
+  clearTimeout(frameThumbnailTimer);
+  frameThumbnailTimer = setTimeout(() => {
+    if (drawing || moving || playing || exporting) return refreshFrameThumbnails(250);
+    const stale = (i) => {
+      const entry = frameThumbnailCache.get(project.frames[i]?.id);
+      return entry && entry.key !== artworkKey(i) ? entry : null;
+    };
+    let i = stale(project.current) ? project.current : project.frames.findIndex((_, n) => stale(n));
+    if (i < 0) return;
+    const started = performance.now();
+    paintFrameThumbnail(i, stale(i));
+    // Rest for as long as each one took, so the studio stays responsive on slower computers.
+    refreshFrameThumbnails(Math.min(250, performance.now() - started + 8));
+  }, delay);
+}
 function renderFrames() {
-  if (frameThumbnailRevision !== revision) {
-    frameThumbnailCache.clear();
-    frameThumbnailRevision = revision;
+  if (frameThumbnailOwner !== project) {
+    const ids = new Set(project.frames.map((f) => f.id));
+    for (const id of frameThumbnailCache.keys()) if (!ids.has(id)) frameThumbnailCache.delete(id);
+    frameThumbnailOwner = project;
   }
   const list = $('frames'),
     scroll = list.scrollLeft;
@@ -144,21 +209,15 @@ function renderFrames() {
     b.title = `Frame ${i + 1} · ${f.hold} beat${f.hold === 1 ? '' : 's'}`;
     b.setAttribute('aria-label', b.title);
     b.setAttribute('aria-pressed', String(i === project.current));
-    let thumb = frameThumbnailCache.get(f.id);
-    if (!thumb) {
-    thumb = makeCanvas(174, 108);
-    const tc = thumb.getContext('2d');
-    tc.fillStyle = project.transparent ? '#eeedf0' : project.paper;
-    tc.fillRect(0, 0, 174, 108);
-    const scale = Math.min(174 / project.width, 108 / project.height);
-    tc.save();
-    tc.translate((174 - project.width * scale) / 2, (108 - project.height * scale) / 2);
-    tc.scale(scale, scale);
-    tc.imageSmoothingEnabled = project.renderStyle !== 'pixel';
-    tc.drawImage(renderFrame(i, 0, true), 0, 0);
-    tc.restore();
-    frameThumbnailCache.set(f.id, thumb);
+    let entry = frameThumbnailCache.get(f.id);
+    if (!entry) {
+      entry = { canvas: makeCanvas(174, 108), key: '' };
+      const tc = entry.canvas.getContext('2d');
+      tc.fillStyle = project.transparent ? '#eeedf0' : project.paper;
+      tc.fillRect(0, 0, 174, 108);
+      frameThumbnailCache.set(f.id, entry);
     }
+    const thumb = entry.canvas;
     const label = document.createElement('span');
     label.className = 'frame-label';
     label.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span><span>×${f.hold}</span>`;
@@ -174,6 +233,7 @@ function renderFrames() {
   add.onclick = () => addFrame(false);
   list.append(add);
   list.scrollLeft = scroll;
+  refreshFrameThumbnails();
 }
 
 function selectFrame(i) {

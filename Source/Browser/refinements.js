@@ -67,6 +67,7 @@ function drawSpray(c, op, tick, cell = 1) {
       { ...op, brush: { mode: 'continuous', spacing: 0.25 } },
       pathPoints(op, tick)
     );
+  for (const p of points) coverArea(p.x / cell, p.y / cell, (op.size * 1.3 * Math.max(1, s.spread / 100) + s.dotSize * 2) / cell + 3);
   const paint = () => {
     for (const p of points) {
       const count = Math.max(2, Math.round(s.density * 0.35)),
@@ -572,9 +573,8 @@ function makeLineStudy() {
 // Keep the still artwork of a moving layer between motion steps. Cache complete
 // pixels, not motion output, so each step still uses exactly the same renderer.
 const stillLayerCache = new Map();
-let stillLayerCacheBytes = 0,
-  stillCacheRevision = -1;
-const stillCacheLimit = 24 * 1024 * 1024;
+let stillLayerCacheBytes = 0;
+const stillCacheLimit = 128 * 1024 * 1024;
 let layerCacheEnabled = true;
 
 function cachedLayerArtwork(fi, id, tick, includeDraft, style, cell = project.pixelSize) {
@@ -609,16 +609,15 @@ function cachedLayerArtwork(fi, id, tick, includeDraft, style, cell = project.pi
   }
   if (!layerCacheEnabled || includeDraft || !independentOfTick)
     return legacyRenderLayer(fi, id, tick, includeDraft, style, cell);
-  if (stillCacheRevision !== revision) {
-    stillLayerCache.clear();
-    stillLayerCacheBytes = 0;
-    stillCacheRevision = revision;
-  }
-  const key = [fi, id, style, cell, project.canvasMode, renderingStill, motionLayerActive].join(
+  const key = [artworkKey(fi, id), style, cell, renderingStill, motionLayerActive].join(
       ':'
     ),
     cached = stillLayerCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    stillLayerCache.delete(key);
+    stillLayerCache.set(key, cached);
+    return cached;
+  }
   const raw = legacyRenderLayer(fi, id, tick, false, style, cell),
     bytes = raw.width * raw.height * 4;
   if (bytes > stillCacheLimit) return raw;

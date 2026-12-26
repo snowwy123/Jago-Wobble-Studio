@@ -1910,12 +1910,77 @@ function renderLayers() {
   });
 }
 
+// What a drawing is made of, as a small number: the same number always means the same picture.
+// Undoing, editing one frame or moving about then leaves every other finished drawing usable.
+const artworkIds = new Map();
+let artworkIdNext = 1,
+  artworkRevision = -1,
+  artworkOwner = null,
+  artworkBase = 0,
+  artworkSeen = new Map();
+function artworkId(text) {
+  let id = artworkIds.get(text);
+  if (id) artworkIds.delete(text);
+  else id = artworkIdNext++;
+  artworkIds.set(text, id);
+  if (artworkIds.size > 1200) artworkIds.delete(artworkIds.keys().next().value);
+  return id;
+}
+function artworkKey(fi, layerId) {
+  if (artworkRevision !== revision || artworkOwner !== project) {
+    artworkRevision = revision;
+    artworkOwner = project;
+    artworkSeen.clear();
+    artworkBase = artworkId(JSON.stringify({ ...project, frames: 0, current: 0, activeLayer: 0, name: '' }));
+  }
+  const at = fi + ':' + (layerId ?? '');
+  if (!artworkSeen.has(at)) {
+    const contents = project.frames[fi].contents;
+    artworkSeen.set(at, artworkId(JSON.stringify(layerId === undefined ? contents : contents[layerId] || [])));
+  }
+  return artworkBase + ':' + imageCache.size + ':' + artworkSeen.get(at);
+}
+
+// Frame pictures keep their last drawing on show and are refreshed one at a time between actions.
 const frameThumbnailCache = new Map();
-let frameThumbnailRevision = -1;
+let frameThumbnailTimer = 0,
+  frameThumbnailOwner = null;
+function paintFrameThumbnail(i, entry) {
+  const thumb = entry.canvas,
+    tc = thumb.getContext('2d');
+  tc.setTransform(1, 0, 0, 1, 0, 0);
+  tc.fillStyle = project.transparent ? '#eeedf0' : project.paper;
+  tc.fillRect(0, 0, 174, 108);
+  const scale = Math.min(174 / project.width, 108 / project.height);
+  tc.save();
+  tc.translate((174 - project.width * scale) / 2, (108 - project.height * scale) / 2);
+  tc.scale(scale, scale);
+  tc.imageSmoothingEnabled = project.renderStyle !== 'pixel';
+  tc.drawImage(renderFrame(i, 0, true), 0, 0);
+  tc.restore();
+  entry.key = artworkKey(i);
+}
+function refreshFrameThumbnails(delay = 30) {
+  clearTimeout(frameThumbnailTimer);
+  frameThumbnailTimer = setTimeout(() => {
+    if (drawing || moving || playing || exporting) return refreshFrameThumbnails(250);
+    const stale = (i) => {
+      const entry = frameThumbnailCache.get(project.frames[i]?.id);
+      return entry && entry.key !== artworkKey(i) ? entry : null;
+    };
+    let i = stale(project.current) ? project.current : project.frames.findIndex((_, n) => stale(n));
+    if (i < 0) return;
+    const started = performance.now();
+    paintFrameThumbnail(i, stale(i));
+    // Rest for as long as each one took, so the studio stays responsive on slower computers.
+    refreshFrameThumbnails(Math.min(250, performance.now() - started + 8));
+  }, delay);
+}
 function renderFrames() {
-  if (frameThumbnailRevision !== revision) {
-    frameThumbnailCache.clear();
-    frameThumbnailRevision = revision;
+  if (frameThumbnailOwner !== project) {
+    const ids = new Set(project.frames.map((f) => f.id));
+    for (const id of frameThumbnailCache.keys()) if (!ids.has(id)) frameThumbnailCache.delete(id);
+    frameThumbnailOwner = project;
   }
   const list = $('frames'),
     scroll = list.scrollLeft;
@@ -1926,21 +1991,15 @@ function renderFrames() {
     b.title = `Frame ${i + 1} · ${f.hold} beat${f.hold === 1 ? '' : 's'}`;
     b.setAttribute('aria-label', b.title);
     b.setAttribute('aria-pressed', String(i === project.current));
-    let thumb = frameThumbnailCache.get(f.id);
-    if (!thumb) {
-    thumb = makeCanvas(174, 108);
-    const tc = thumb.getContext('2d');
-    tc.fillStyle = project.transparent ? '#eeedf0' : project.paper;
-    tc.fillRect(0, 0, 174, 108);
-    const scale = Math.min(174 / project.width, 108 / project.height);
-    tc.save();
-    tc.translate((174 - project.width * scale) / 2, (108 - project.height * scale) / 2);
-    tc.scale(scale, scale);
-    tc.imageSmoothingEnabled = project.renderStyle !== 'pixel';
-    tc.drawImage(renderFrame(i, 0, true), 0, 0);
-    tc.restore();
-    frameThumbnailCache.set(f.id, thumb);
+    let entry = frameThumbnailCache.get(f.id);
+    if (!entry) {
+      entry = { canvas: makeCanvas(174, 108), key: '' };
+      const tc = entry.canvas.getContext('2d');
+      tc.fillStyle = project.transparent ? '#eeedf0' : project.paper;
+      tc.fillRect(0, 0, 174, 108);
+      frameThumbnailCache.set(f.id, entry);
     }
+    const thumb = entry.canvas;
     const label = document.createElement('span');
     label.className = 'frame-label';
     label.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span><span>×${f.hold}</span>`;
@@ -1956,6 +2015,7 @@ function renderFrames() {
   add.onclick = () => addFrame(false);
   list.append(add);
   list.scrollLeft = scroll;
+  refreshFrameThumbnails();
 }
 
 function selectFrame(i) {
@@ -4337,9 +4397,11 @@ renderFrame = function (
       pc.drawImage(base, 0, 0);
       pc.globalCompositeOperation = 'source-over';
     }
-    pc.globalCompositeOperation = 'destination-in';
-    pc.fillStyle = `rgba(0,0,0,${l.opacity})`;
-    pc.fillRect(0, 0, paint.width, paint.height);
+    if (l.opacity !== 1) {
+      pc.globalCompositeOperation = 'destination-in';
+      pc.fillStyle = `rgba(0,0,0,${l.opacity})`;
+      pc.fillRect(0, 0, paint.width, paint.height);
+    }
     pc.globalCompositeOperation = 'source-over';
     layers.set(l.id, paint);
     cc.globalCompositeOperation = l.blend || 'source-over';
@@ -4347,7 +4409,8 @@ renderFrame = function (
   }
   cc.globalCompositeOperation = 'source-over';
   if (!includeDraft && !motionPreview) {
-    if (renderCache.size >= Math.max(1,Math.min(8,Math.floor(24*1024*1024/(c.width*c.height*4))))) renderCache.delete(renderCache.keys().next().value);
+    const room = projectHasMotion() ? 24 : 96;
+    if (renderCache.size >= clamp(Math.floor(room*1024*1024/(c.width*c.height*4)),1,projectHasMotion()?8:96)) renderCache.delete(renderCache.keys().next().value);
     renderCache.set(key, c);
   }
   return c;
@@ -4370,7 +4433,10 @@ tick = function (now) {
         ? 0
         : motionPaused
           ? motionPauseTick
-          : (Math.floor(seconds * motionRate) / motionRate) * project.boil;
+          : hasNew
+            ? (Math.floor(seconds * motionRate) / motionRate) * project.boil
+            : // Plain wobble repeats every 12 steps, so finished drawings can be used again.
+              Math.floor(seconds * project.boil) % 12;
     if (nextTick !== lastTick) {
       phase = nextTick;
       lastTick = nextTick;
@@ -4736,6 +4802,18 @@ function applyStampTexture(c, op, tick, cell) {
   c.restore();
 }
 
+// Each stroke is prepared on a scratch canvas. Tracking the part it covers keeps small marks cheap on a big page.
+let strokeArea = null;
+function coverArea(x, y, reach) {
+  if (!strokeArea) return;
+  strokeArea.x0 = Math.min(strokeArea.x0, x - reach);
+  strokeArea.y0 = Math.min(strokeArea.y0, y - reach);
+  strokeArea.x1 = Math.max(strokeArea.x1, x + reach);
+  strokeArea.y1 = Math.max(strokeArea.y1, y + reach);
+}
+let strokeScratch = null,
+  strokeScratchBusy = false;
+
 function drawStamp(c, op, tick, cell = 1) {
   if (op.mirror) {
     const single = makeCanvas(c.canvas.width, c.canvas.height),
@@ -4755,6 +4833,7 @@ function drawStamp(c, op, tick, cell = 1) {
       ? legacyPathPoints({ ...op, animate: false }, tick)
       : pathPoints(op, tick);
   if (flowTips.includes(settings.tip)) {
+    for (const p of paths) coverArea(p.x / cell, p.y / cell, (op.size / cell) * 2.2 + 6);
     drawFlow(c, op, paths, settings, cell);
     applyStampTexture(c, op, tick, cell);
     return;
@@ -4788,6 +4867,7 @@ function drawStamp(c, op, tick, cell = 1) {
     const x = (loc.x + (random(seed + 3) - 0.5) * op.size * settings.scatter) / cell,
       y = (loc.y + (random(seed + 7) - 0.5) * op.size * settings.scatter) / cell;
     const size = Math.max(cell, op.size * variation * (op.pressure ? 0.3 + p.p * 1.4 : 1)) / cell;
+    coverArea(x, y, size * 0.7072 + 2);
     c.save();
     c.translate(x, y);
     c.rotate((settings.rotation * Math.PI) / 180 + (settings.follow ? p.angle : 0));
@@ -4842,38 +4922,72 @@ function drawSymmetry(c, source, spec, cell = 1) {
 
 // Pixel lines hold whole pixels. Part-covered cells print or stay empty in a fixed 4 x 4 order, so soft brushes become dithering.
 const crispOrder = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (0.14 + (n / 16) * 0.5) * 255);
-function crispPixels(c) {
-  const { width, height } = c.canvas,
-    image = c.getImageData(0, 0, width, height),
+function crispPixels(c, left = 0, top = 0, width = c.canvas.width, height = c.canvas.height) {
+  const image = c.getImageData(left, top, width, height),
     d = image.data;
-  for (let y = 0, i = 3; y < height; y++) for (let x = 0; x < width; x++, i += 4) if (d[i]) d[i] = d[i] > crispOrder[(y & 3) * 4 + (x & 3)] ? 255 : 0;
-  c.putImageData(image, 0, 0);
+  for (let y = 0, i = 3; y < height; y++) for (let x = 0; x < width; x++, i += 4) if (d[i]) d[i] = d[i] > crispOrder[((y + top) & 3) * 4 + ((x + left) & 3)] ? 255 : 0;
+  c.putImageData(image, left, top);
+}
+
+// Fading keeps only what is inside the shape, so browsers treat it as a whole-page job unless it is clipped.
+function fadeArea(c, opacity, x, y, w, h) {
+  if (opacity === 1) return;
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.globalCompositeOperation = 'destination-in';
+  c.fillStyle = `rgba(0,0,0,${opacity})`;
+  c.fillRect(x, y, w, h);
+  c.restore();
 }
 
 function drawWithExtras(c, op, tick, cell = 1) {
   const w = c.canvas.width,
     h = c.canvas.height,
-    tmp = makeCanvas(w, h),
+    shared = !strokeScratchBusy;
+  if (shared && (strokeScratch?.width !== w || strokeScratch.height !== h)) strokeScratch = makeCanvas(w, h);
+  const tmp = shared ? strokeScratch : makeCanvas(w, h),
     tc = tmp.getContext('2d'),
     spec = op.mirror ? op.symmetry : null,
-    paintOp = spec ? { ...op, mirror: false } : op;
+    paintOp = spec ? { ...op, mirror: false } : op,
+    tracked = !op.mirror && ((op.kind === 'stroke' && op.tool === 'stamp') || (op.tool === 'spray' && op.spray)),
+    areaBefore = strokeArea;
+  let x = 0,
+    y = 0,
+    aw = w,
+    ah = h,
+    finished = false;
+  // The part of the page this stroke touched; everything outside it is still clear.
+  const measure = () => {
+    if (!strokeArea) return;
+    x = clamp(Math.floor(strokeArea.x0), 0, w);
+    y = clamp(Math.floor(strokeArea.y0), 0, h);
+    aw = Math.max(0, clamp(Math.ceil(strokeArea.x1), 0, w) - x);
+    ah = Math.max(0, clamp(Math.ceil(strokeArea.y1), 0, h) - y);
+    strokeArea = null;
+  };
+  strokeArea = tracked ? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity } : null;
+  if (shared) strokeScratchBusy = true;
+  tc.save();
+  try {
   if (op.kind === 'stroke' && op.tool === 'stamp') {
     drawStamp(tc, paintOp, tick, cell);
+    measure();
+    if (!aw || !ah) return void (finished = true);
     if (spec) {
       const source = makeCanvas(w, h);
       source.getContext('2d').drawImage(tmp, 0, 0);
       drawSymmetry(tc, source, spec, cell);
     }
-    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
-    tc.globalCompositeOperation = 'destination-in';
-    tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
-    tc.fillRect(0, 0, w, h);
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc, x, y, aw, ah);
+    fadeArea(tc, op.opacity, x, y, aw, ah);
   } else if (op.tool === 'spray' && op.spray) {
     drawSpray(tc, paintOp, tick, cell);
-    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
-    tc.globalCompositeOperation = 'destination-in';
-    tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
-    tc.fillRect(0, 0, w, h);
+    measure();
+    if (!aw || !ah) return void (finished = true);
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc, x, y, aw, ah);
+    fadeArea(tc, op.opacity, x, y, aw, ah);
   } else if (cell === 1 && project.canvasMode !== 'pixel')
     legacyDrawOp(
       tc,
@@ -4914,8 +5028,18 @@ function drawWithExtras(c, op, tick, cell = 1) {
         : op.behind
           ? 'destination-over'
           : 'source-over';
-  c.drawImage(tmp, 0, 0);
+  c.drawImage(tmp, x, y, aw, ah, x, y, aw, ah);
   c.restore();
+  finished = true;
+  } finally {
+    strokeArea = areaBefore;
+    tc.restore();
+    if (shared) {
+      strokeScratchBusy = false;
+      if (finished) tc.clearRect(x, y, aw, ah);
+      else strokeScratch = null;
+    }
+  }
 }
 
 function drawLiveGroup(c, op, tick, cell = 1) {
@@ -5104,7 +5228,9 @@ function drawFlow(c, op, paths, settings, cell) {
       c.globalCompositeOperation = 'destination-in';
       c.globalAlpha = 0.9;
       c.fillStyle = '#000';
-      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      const a = strokeArea;
+      if (a) c.fillRect(Math.floor(a.x0), Math.floor(a.y0), Math.ceil(a.x1 - a.x0) + 2, Math.ceil(a.y1 - a.y0) + 2);
+      else c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     }
   }
   c.restore();
@@ -9249,6 +9375,7 @@ function drawSpray(c, op, tick, cell = 1) {
       { ...op, brush: { mode: 'continuous', spacing: 0.25 } },
       pathPoints(op, tick)
     );
+  for (const p of points) coverArea(p.x / cell, p.y / cell, (op.size * 1.3 * Math.max(1, s.spread / 100) + s.dotSize * 2) / cell + 3);
   const paint = () => {
     for (const p of points) {
       const count = Math.max(2, Math.round(s.density * 0.35)),
@@ -9754,9 +9881,8 @@ function makeLineStudy() {
 // Keep the still artwork of a moving layer between motion steps. Cache complete
 // pixels, not motion output, so each step still uses exactly the same renderer.
 const stillLayerCache = new Map();
-let stillLayerCacheBytes = 0,
-  stillCacheRevision = -1;
-const stillCacheLimit = 24 * 1024 * 1024;
+let stillLayerCacheBytes = 0;
+const stillCacheLimit = 128 * 1024 * 1024;
 let layerCacheEnabled = true;
 
 function cachedLayerArtwork(fi, id, tick, includeDraft, style, cell = project.pixelSize) {
@@ -9791,16 +9917,15 @@ function cachedLayerArtwork(fi, id, tick, includeDraft, style, cell = project.pi
   }
   if (!layerCacheEnabled || includeDraft || !independentOfTick)
     return legacyRenderLayer(fi, id, tick, includeDraft, style, cell);
-  if (stillCacheRevision !== revision) {
-    stillLayerCache.clear();
-    stillLayerCacheBytes = 0;
-    stillCacheRevision = revision;
-  }
-  const key = [fi, id, style, cell, project.canvasMode, renderingStill, motionLayerActive].join(
+  const key = [artworkKey(fi, id), style, cell, renderingStill, motionLayerActive].join(
       ':'
     ),
     cached = stillLayerCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    stillLayerCache.delete(key);
+    stillLayerCache.set(key, cached);
+    return cached;
+  }
   const raw = legacyRenderLayer(fi, id, tick, false, style, cell),
     bytes = raw.width * raw.height * 4;
   if (bytes > stillCacheLimit) return raw;
@@ -12566,7 +12691,7 @@ function wobbleArtworkTransform(options={}){
  const candidate=copy(project),ops=frames.flatMap(i=>layers.flatMap(l=>project.frames[i].contents[l.id]||[]));if(!ops.length)throw Error('The chosen frames and layers contain no artwork.');const bounds=options.pivot==='artwork'?boundsForOps(ops):{x:0,y:0,w:project.width,h:project.height},cx=bounds.x+bounds.w/2,cy=bounds.y+bounds.h/2,sx=scale*(options.flipX?-1:1),sy=scale*(options.flipY?-1:1),a=Math.cos(angle)*sx,b=Math.sin(angle)*sx,c=-Math.sin(angle)*sy,d=Math.cos(angle)*sy,matrix=[a,b,c,d,cx+dx-a*cx-c*cy,cy+dy-b*cx-d*cy].map(v=>Object.is(v,-0)?0:v);let changed=0;
  for(const index of frames)for(const l of layers){const list=candidate.frames[index].contents[l.id];if(!list?.length)continue;if(list.length===1&&list[0].kind==='group'&&list[0].transformOnly)list[0].transform=multiplyMatrices(matrix,list[0].transform);else candidate.frames[index].contents[l.id]=[{...liveSelection(list,[{x:0,y:0},{x:project.width,y:0},{x:project.width,y:project.height},{x:0,y:project.height}],false,matrix),transformOnly:true}];changed++;}validateProject(candidate);return {candidate,frames:frames.length,layers:layers.length,changed,matrix};
 }
-function wobbleDocumentPreview(doc,fi=doc.current){const original=project,rev=revision,preview=motionPreview,buffers={layerCanvas,strokeCanvas,onionCanvas,pixelLayerCanvas,pixelStrokeCanvas};try{project=doc;layerCanvas=makeCanvas();strokeCanvas=makeCanvas();onionCanvas=makeCanvas();pixelLayerCanvas=makeCanvas(1,1);pixelStrokeCanvas=makeCanvas(1,1);motionPreview=false;revision++;renderCache.clear();motionBoundsCache.clear();stillCacheRevision=-1;motionCheckRevision=-1;const image=renderFrame(fi,0,false,false,doc.renderStyle,doc.pixelSize),out=makeCanvas(Math.max(1,Math.round(doc.width*Math.min(1,440/doc.width,280/doc.height))),Math.max(1,Math.round(doc.height*Math.min(1,440/doc.width,280/doc.height))));out.getContext('2d').drawImage(image,0,0,out.width,out.height);return out;}finally{project=original;({layerCanvas,strokeCanvas,onionCanvas,pixelLayerCanvas,pixelStrokeCanvas}=buffers);revision=rev;motionPreview=preview;renderCache.clear();motionBoundsCache.clear();stillLayerCache.clear();stillLayerCacheBytes=0;stillCacheRevision=-1;motionCheckRevision=-1;renderNeeded=true;}}
+function wobbleDocumentPreview(doc,fi=doc.current){const original=project,rev=revision,preview=motionPreview,buffers={layerCanvas,strokeCanvas,onionCanvas,pixelLayerCanvas,pixelStrokeCanvas};try{project=doc;layerCanvas=makeCanvas();strokeCanvas=makeCanvas();onionCanvas=makeCanvas();pixelLayerCanvas=makeCanvas(1,1);pixelStrokeCanvas=makeCanvas(1,1);motionPreview=false;revision++;renderCache.clear();motionBoundsCache.clear();artworkRevision=-1;motionCheckRevision=-1;const image=renderFrame(fi,0,false,false,doc.renderStyle,doc.pixelSize),out=makeCanvas(Math.max(1,Math.round(doc.width*Math.min(1,440/doc.width,280/doc.height))),Math.max(1,Math.round(doc.height*Math.min(1,440/doc.width,280/doc.height))));out.getContext('2d').drawImage(image,0,0,out.width,out.height);return out;}finally{project=original;({layerCanvas,strokeCanvas,onionCanvas,pixelLayerCanvas,pixelStrokeCanvas}=buffers);revision=rev;motionPreview=preview;renderCache.clear();motionBoundsCache.clear();artworkRevision=-1;motionCheckRevision=-1;renderNeeded=true;}}
 function wobbleTransformArtwork(){if(drawing||moving||exporting)return;pause();const owner=project,source=snapshot(),dlg=document.createElement('dialog');dlg.className='wobble-authoring-dialog';dlg.innerHTML='<button class="close" aria-label="Close">×</button><h2>Transform artwork across frames</h2><p>Change the original drawing, keeping its marks and motion editable. Locked layers stay untouched. One Apply is one Undo step.</p><div class="authoring-fields"><label>Frames<select id="waFrames"><option value="selected">Selected frames</option><option value="clip">Active clip</option><option value="all">All frames</option></select></label><label>Layers<select id="waLayers"><option value="active">Active unlocked layer</option><option value="all">All unlocked layers</option></select></label><label>Horizontal offset · px<input id="waX" type="number" value="0" min="-4096" max="4096"></label><label>Vertical offset · px<input id="waY" type="number" value="0" min="-4096" max="4096"></label><label>Scale · %<input id="waScale" type="number" value="100" min="10" max="400"></label><label>Rotation · degrees<input id="waAngle" type="number" value="0" min="-360" max="360"></label><label>Shared pivot<select id="waPivot"><option value="canvas">Canvas centre</option><option value="artwork">Combined artwork centre</option></select></label><label><input id="waFlipX" type="checkbox"> Flip horizontally</label><label><input id="waFlipY" type="checkbox"> Flip vertically</label></div><p id="waTransformStatus" role="status"></p><div id="waTransformPreview"></div><p class="muted">Preview shows the current frame at the start of its motion. The same transform applies across the chosen frames. Existing clipping relationships still apply.</p><button id="waApply" class="primary">Apply artwork transform</button><button id="waCancel">Cancel</button>';document.body.append(dlg);let plan=null,timer;
  const close=()=>{clearTimeout(timer);dlg.close();dlg.remove();};dlg.querySelector('.close').onclick=close;dlg.querySelector('#waCancel').onclick=close;dlg.oncancel=()=>{clearTimeout(timer);dlg.remove();};const update=()=>{try{if(project!==owner||snapshot()!==source)throw Error('The drawing changed. Reopen the transform.');plan=wobbleArtworkTransform({frames:$('waFrames').value,layers:$('waLayers').value,x:$('waX').value,y:$('waY').value,scale:$('waScale').value,angle:$('waAngle').value,pivot:$('waPivot').value,flipX:$('waFlipX').checked,flipY:$('waFlipY').checked});$('waTransformStatus').textContent=plan.frames+' frames · '+plan.layers+' unlocked layers · '+plan.changed+' drawings';$('waTransformPreview').replaceChildren(wobbleDocumentPreview(plan.candidate));$('waApply').disabled=false;}catch(e){plan=null;$('waTransformStatus').textContent=e.message;$('waApply').disabled=true;}};for(const e of dlg.querySelectorAll('input,select'))e.oninput=()=>{clearTimeout(timer);timer=setTimeout(update,100);};$('waApply').onclick=()=>{clearTimeout(timer);update();if(!plan)return;clearSelection();project.frames=plan.candidate.frames;close();commit('Artwork transformed across frames');};dlg.showModal();update();
 }

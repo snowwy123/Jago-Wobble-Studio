@@ -434,9 +434,11 @@ renderFrame = function (
       pc.drawImage(base, 0, 0);
       pc.globalCompositeOperation = 'source-over';
     }
-    pc.globalCompositeOperation = 'destination-in';
-    pc.fillStyle = `rgba(0,0,0,${l.opacity})`;
-    pc.fillRect(0, 0, paint.width, paint.height);
+    if (l.opacity !== 1) {
+      pc.globalCompositeOperation = 'destination-in';
+      pc.fillStyle = `rgba(0,0,0,${l.opacity})`;
+      pc.fillRect(0, 0, paint.width, paint.height);
+    }
     pc.globalCompositeOperation = 'source-over';
     layers.set(l.id, paint);
     cc.globalCompositeOperation = l.blend || 'source-over';
@@ -444,7 +446,8 @@ renderFrame = function (
   }
   cc.globalCompositeOperation = 'source-over';
   if (!includeDraft && !motionPreview) {
-    if (renderCache.size >= Math.max(1,Math.min(8,Math.floor(24*1024*1024/(c.width*c.height*4))))) renderCache.delete(renderCache.keys().next().value);
+    const room = projectHasMotion() ? 24 : 96;
+    if (renderCache.size >= clamp(Math.floor(room*1024*1024/(c.width*c.height*4)),1,projectHasMotion()?8:96)) renderCache.delete(renderCache.keys().next().value);
     renderCache.set(key, c);
   }
   return c;
@@ -467,7 +470,10 @@ tick = function (now) {
         ? 0
         : motionPaused
           ? motionPauseTick
-          : (Math.floor(seconds * motionRate) / motionRate) * project.boil;
+          : hasNew
+            ? (Math.floor(seconds * motionRate) / motionRate) * project.boil
+            : // Plain wobble repeats every 12 steps, so finished drawings can be used again.
+              Math.floor(seconds * project.boil) % 12;
     if (nextTick !== lastTick) {
       phase = nextTick;
       lastTick = nextTick;

@@ -304,6 +304,18 @@ function applyStampTexture(c, op, tick, cell) {
   c.restore();
 }
 
+// Each stroke is prepared on a scratch canvas. Tracking the part it covers keeps small marks cheap on a big page.
+let strokeArea = null;
+function coverArea(x, y, reach) {
+  if (!strokeArea) return;
+  strokeArea.x0 = Math.min(strokeArea.x0, x - reach);
+  strokeArea.y0 = Math.min(strokeArea.y0, y - reach);
+  strokeArea.x1 = Math.max(strokeArea.x1, x + reach);
+  strokeArea.y1 = Math.max(strokeArea.y1, y + reach);
+}
+let strokeScratch = null,
+  strokeScratchBusy = false;
+
 function drawStamp(c, op, tick, cell = 1) {
   if (op.mirror) {
     const single = makeCanvas(c.canvas.width, c.canvas.height),
@@ -323,6 +335,7 @@ function drawStamp(c, op, tick, cell = 1) {
       ? legacyPathPoints({ ...op, animate: false }, tick)
       : pathPoints(op, tick);
   if (flowTips.includes(settings.tip)) {
+    for (const p of paths) coverArea(p.x / cell, p.y / cell, (op.size / cell) * 2.2 + 6);
     drawFlow(c, op, paths, settings, cell);
     applyStampTexture(c, op, tick, cell);
     return;
@@ -356,6 +369,7 @@ function drawStamp(c, op, tick, cell = 1) {
     const x = (loc.x + (random(seed + 3) - 0.5) * op.size * settings.scatter) / cell,
       y = (loc.y + (random(seed + 7) - 0.5) * op.size * settings.scatter) / cell;
     const size = Math.max(cell, op.size * variation * (op.pressure ? 0.3 + p.p * 1.4 : 1)) / cell;
+    coverArea(x, y, size * 0.7072 + 2);
     c.save();
     c.translate(x, y);
     c.rotate((settings.rotation * Math.PI) / 180 + (settings.follow ? p.angle : 0));
@@ -410,38 +424,72 @@ function drawSymmetry(c, source, spec, cell = 1) {
 
 // Pixel lines hold whole pixels. Part-covered cells print or stay empty in a fixed 4 x 4 order, so soft brushes become dithering.
 const crispOrder = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (0.14 + (n / 16) * 0.5) * 255);
-function crispPixels(c) {
-  const { width, height } = c.canvas,
-    image = c.getImageData(0, 0, width, height),
+function crispPixels(c, left = 0, top = 0, width = c.canvas.width, height = c.canvas.height) {
+  const image = c.getImageData(left, top, width, height),
     d = image.data;
-  for (let y = 0, i = 3; y < height; y++) for (let x = 0; x < width; x++, i += 4) if (d[i]) d[i] = d[i] > crispOrder[(y & 3) * 4 + (x & 3)] ? 255 : 0;
-  c.putImageData(image, 0, 0);
+  for (let y = 0, i = 3; y < height; y++) for (let x = 0; x < width; x++, i += 4) if (d[i]) d[i] = d[i] > crispOrder[((y + top) & 3) * 4 + ((x + left) & 3)] ? 255 : 0;
+  c.putImageData(image, left, top);
+}
+
+// Fading keeps only what is inside the shape, so browsers treat it as a whole-page job unless it is clipped.
+function fadeArea(c, opacity, x, y, w, h) {
+  if (opacity === 1) return;
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.globalCompositeOperation = 'destination-in';
+  c.fillStyle = `rgba(0,0,0,${opacity})`;
+  c.fillRect(x, y, w, h);
+  c.restore();
 }
 
 function drawWithExtras(c, op, tick, cell = 1) {
   const w = c.canvas.width,
     h = c.canvas.height,
-    tmp = makeCanvas(w, h),
+    shared = !strokeScratchBusy;
+  if (shared && (strokeScratch?.width !== w || strokeScratch.height !== h)) strokeScratch = makeCanvas(w, h);
+  const tmp = shared ? strokeScratch : makeCanvas(w, h),
     tc = tmp.getContext('2d'),
     spec = op.mirror ? op.symmetry : null,
-    paintOp = spec ? { ...op, mirror: false } : op;
+    paintOp = spec ? { ...op, mirror: false } : op,
+    tracked = !op.mirror && ((op.kind === 'stroke' && op.tool === 'stamp') || (op.tool === 'spray' && op.spray)),
+    areaBefore = strokeArea;
+  let x = 0,
+    y = 0,
+    aw = w,
+    ah = h,
+    finished = false;
+  // The part of the page this stroke touched; everything outside it is still clear.
+  const measure = () => {
+    if (!strokeArea) return;
+    x = clamp(Math.floor(strokeArea.x0), 0, w);
+    y = clamp(Math.floor(strokeArea.y0), 0, h);
+    aw = Math.max(0, clamp(Math.ceil(strokeArea.x1), 0, w) - x);
+    ah = Math.max(0, clamp(Math.ceil(strokeArea.y1), 0, h) - y);
+    strokeArea = null;
+  };
+  strokeArea = tracked ? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity } : null;
+  if (shared) strokeScratchBusy = true;
+  tc.save();
+  try {
   if (op.kind === 'stroke' && op.tool === 'stamp') {
     drawStamp(tc, paintOp, tick, cell);
+    measure();
+    if (!aw || !ah) return void (finished = true);
     if (spec) {
       const source = makeCanvas(w, h);
       source.getContext('2d').drawImage(tmp, 0, 0);
       drawSymmetry(tc, source, spec, cell);
     }
-    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
-    tc.globalCompositeOperation = 'destination-in';
-    tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
-    tc.fillRect(0, 0, w, h);
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc, x, y, aw, ah);
+    fadeArea(tc, op.opacity, x, y, aw, ah);
   } else if (op.tool === 'spray' && op.spray) {
     drawSpray(tc, paintOp, tick, cell);
-    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc);
-    tc.globalCompositeOperation = 'destination-in';
-    tc.fillStyle = `rgba(0,0,0,${op.opacity})`;
-    tc.fillRect(0, 0, w, h);
+    measure();
+    if (!aw || !ah) return void (finished = true);
+    if (op.crisp && (cell > 1 || project.canvasMode === 'pixel')) crispPixels(tc, x, y, aw, ah);
+    fadeArea(tc, op.opacity, x, y, aw, ah);
   } else if (cell === 1 && project.canvasMode !== 'pixel')
     legacyDrawOp(
       tc,
@@ -482,8 +530,18 @@ function drawWithExtras(c, op, tick, cell = 1) {
         : op.behind
           ? 'destination-over'
           : 'source-over';
-  c.drawImage(tmp, 0, 0);
+  c.drawImage(tmp, x, y, aw, ah, x, y, aw, ah);
   c.restore();
+  finished = true;
+  } finally {
+    strokeArea = areaBefore;
+    tc.restore();
+    if (shared) {
+      strokeScratchBusy = false;
+      if (finished) tc.clearRect(x, y, aw, ah);
+      else strokeScratch = null;
+    }
+  }
 }
 
 function drawLiveGroup(c, op, tick, cell = 1) {

@@ -103,7 +103,9 @@ function drawFlow(c, op, paths, settings, cell) {
       c.globalCompositeOperation = 'destination-in';
       c.globalAlpha = 0.9;
       c.fillStyle = '#000';
-      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      const a = strokeArea;
+      if (a) c.fillRect(Math.floor(a.x0), Math.floor(a.y0), Math.ceil(a.x1 - a.x0) + 2, Math.ceil(a.y1 - a.y0) + 2);
+      else c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     }
   }
   c.restore();
